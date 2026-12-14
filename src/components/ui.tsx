@@ -127,7 +127,16 @@ export function Segmented<T extends string>({
   return (
     <div className={`segmented ${className ?? ''}`} role="group" aria-label={label}>
       {options.map((o) => (
-        <button key={o.value} type="button" className={o.value === value ? 'on' : ''} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
+        <button
+          key={o.value}
+          type="button"
+          className={o.value === value ? 'on' : ''}
+          aria-pressed={o.value === value}
+          // Keeps a name when narrow layouts show only the icon.
+          aria-label={typeof o.label === 'string' ? o.label : undefined}
+          title={typeof o.label === 'string' && o.icon ? o.label : undefined}
+          onClick={() => onChange(o.value)}
+        >
           {o.icon}
           <span>{o.label}</span>
         </button>

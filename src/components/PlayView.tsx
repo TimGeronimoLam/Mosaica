@@ -130,6 +130,8 @@ interface Tool {
   label: string;
   color: string | null;
   code?: string;
+  /** The swatch says it all: the label is only for screen readers and the tooltip. */
+  bare?: boolean;
 }
 
 function toolsFor(p: PlayablePuzzle, t: Messages): Tool[] {
@@ -138,7 +140,7 @@ function toolsFor(p: PlayablePuzzle, t: Messages): Tool[] {
   }
   const cross: Tool = { value: CROSS, label: t.play.cross, color: null };
   if (p.kind === 'nonogram' && p.color) {
-    return [...p.palette.map((c, i) => ({ value: i, label: t.play.colour(String(i)), color: c })).slice(1), cross];
+    return [...p.palette.map((c, i) => ({ value: i, label: t.play.colour(String(i)), color: c, bare: true })).slice(1), cross];
   }
   return [{ value: 1, label: t.play.fill, color: '#1d2230' }, cross];
 }
@@ -552,7 +554,7 @@ function Game({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePuzzle }) {
             <button
               key={tl.value}
               type="button"
-              className={`play-tool ${tool === tl.value ? 'on' : ''} ${tl.code ? 'has-code' : ''}`}
+              className={`play-tool ${tool === tl.value ? 'on' : ''} ${tl.code || tl.bare ? 'has-code' : ''}`}
               aria-pressed={tool === tl.value}
               aria-label={tl.label}
               title={tl.label}
@@ -567,7 +569,7 @@ function Game({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePuzzle }) {
                   <IconX size={16} />
                 </span>
               )}
-              {!tl.code && <span className="play-tool-label">{tl.label}</span>}
+              {!tl.code && !tl.bare && <span className="play-tool-label">{tl.label}</span>}
             </button>
           ))}
         </div>

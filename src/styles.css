@@ -3184,6 +3184,36 @@ input[type='range']:focus-visible::-moz-range-thumb {
     width: 40px;
     padding: 0;
   }
+
+  /* The word is clearer than the icon, and longer languages need the room. */
+  .editor-actions .btn.primary svg {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .editor-actions {
+    gap: 6px;
+  }
+
+  .pane-switch button {
+    padding: 0 9px;
+  }
+}
+
+/* Small phones: the pane switch keeps its icons only, so Save, More and Print still fit. */
+@media (max-width: 380px) {
+  .pane-switch button {
+    padding: 0 11px;
+  }
+
+  .pane-switch button svg {
+    display: inline;
+  }
+
+  .pane-switch button span {
+    display: none;
+  }
 }
 
 @media (max-width: 360px) {
@@ -3191,7 +3221,7 @@ input[type='range']:focus-visible::-moz-range-thumb {
     display: none;
   }
 
-  .editor-actions .btn svg {
+  .editor-actions .btn:not(.icon-only):not(.save-btn) svg {
     display: none;
   }
 }
