@@ -209,7 +209,7 @@ function pixelizePalette({ rgb, removed, detail }: Sampled, w: number, h: number
     const [r, g, b] = oklab ? oklabToSrgb(c[0], c[1] / cw, c[2] / cw) : c;
     return rgbToHex(r * 255, g * 255, b * 255);
   });
-  let blank = s.blankLightest;
+  let blank = s.blankLightest && (!s.blankWhiteOnly || nearWhite(palette[0]));
   if (blank) {
     // Treat the lightest colour as paper white.
     palette = palette.slice();
@@ -235,6 +235,13 @@ function pixelizePalette({ rgb, removed, detail }: Sampled, w: number, h: number
     cells = mergeSmallRegions(cells, w, h, s.minRegion, colors, lockedCells(removed, protect));
   }
   return { width: w, height: h, cells, palette, blank, kind: 'palette' };
+}
+
+/** Light and nearly grey enough to pass for the paper. */
+function nearWhite(hex: string): boolean {
+  const [r, g, b] = hexToRgb(hex);
+  const [L, a, bb] = srgbToOklab(r / 255, g / 255, b / 255);
+  return L > 0.86 && Math.hypot(a, bb) < 0.045;
 }
 
 function pixelizeMystery({ rgb: pts, removed }: Sampled, w: number, h: number, s: MosaicSettings): PixelGrid {

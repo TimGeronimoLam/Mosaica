@@ -88,6 +88,8 @@ export interface MosaicSettings {
   /** Palette modes. */
   colors: number;
   blankLightest: boolean;
+  /** With blankLightest: leave the lightest colour white only if it is close to white (a yellow face stays yellow). */
+  blankWhiteOnly: boolean;
   /** Colour-by-code. */
   labelStyle: LabelStyle;
   sumOps: SumOps;
