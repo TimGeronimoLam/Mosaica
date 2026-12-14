@@ -2536,6 +2536,8 @@ input[type='range']:focus-visible::-moz-range-thumb {
 /* ---------- Play on screen ---------- */
 
 .play {
+  -webkit-user-select: none;
+  user-select: none;
   max-width: 1240px;
   margin: 0 auto;
   padding: 20px var(--gutter) 40px;
@@ -2612,11 +2614,46 @@ input[type='range']:focus-visible::-moz-range-thumb {
   -webkit-overflow-scrolling: touch;
 }
 
-.play-board {
-  display: block;
+.play-sheet {
   flex: none;
   /* Auto margins centre a small board and still let a big one scroll from its left edge. */
   margin: auto;
+}
+
+.play-top {
+  z-index: 2;
+  display: flex;
+}
+
+.play-top.is-sticky {
+  position: sticky;
+  top: 0;
+}
+
+.play-main {
+  display: flex;
+}
+
+.play-corner,
+.play-clues {
+  flex: none;
+  background: var(--surface);
+}
+
+.play-corner.is-sticky,
+.play-row-clues.is-sticky {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.play-clues {
+  display: block;
+}
+
+.play-board {
+  display: block;
+  flex: none;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
