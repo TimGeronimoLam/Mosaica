@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ModeId, NonogramPuzzle, Puzzle } from '../types';
 import { getMosaic } from '../lib/db';
 import { MODE_BY_ID, editorPath } from '../lib/modes';
@@ -179,15 +179,17 @@ function Game({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePuzzle }) {
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const availW = el.clientWidth - PAD * 2;
+    // Beyond the cells: padding on both sides, the gap before the clues and the border's outer half.
+    const availW = el.clientWidth - PAD * 2 - (slots.left ? 4 : 0) - 2;
     // The scroller's own height limit (set in CSS from the viewport) is what the board has to fit.
     const maxH = parseFloat(getComputedStyle(el).maxHeight);
-    const availH = (Number.isFinite(maxH) ? maxH : window.innerHeight * 0.6) - PAD * 2;
+    const availH = (Number.isFinite(maxH) ? maxH : window.innerHeight * 0.6) - PAD * 2 - (slots.top ? 4 : 0) - 2;
     // Solve cell * cells + clue slots = available, with slots ≈ 0.78 cell (but at least 13px).
     const byW = availW / (w + slots.left * 0.78);
     const byH = availH / (h + slots.top * 0.78);
+    // Big puzzles scroll rather than shrink below what a finger or a mouse can still hit.
     const fit = Math.min(byW, byH, 40);
-    setCell(Math.round(Math.max(coarse ? Math.min(18, byW) : MIN_CELL, Math.max(MIN_CELL, fit))));
+    setCell(Math.floor(Math.max(coarse ? 18 : 16, fit)));
     // Only on first layout.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -196,6 +198,24 @@ function Game({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePuzzle }) {
   const top = PAD + slots.top * slot + (slots.top ? 4 : 0);
   const W = left + w * cell + PAD;
   const H = top + h * cell + PAD;
+  // Nonogram clues live in their own strips, so they can stay in view while a big board scrolls.
+  // All strips share one coordinate system and show their part of it through the viewBox.
+  const split = p.kind === 'nonogram';
+  const bx = split ? left - 2 : 0;
+  const by = split ? top - 2 : 0;
+  const [view, setView] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const measure = () => setView({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  // A strip only sticks while it leaves most of the view to the board.
+  const stickTop = by < view.h * 0.45;
+  const stickLeft = bx < view.w * 0.45;
 
   // Timer: runs while the puzzle is open, visible and unsolved.
   useEffect(() => {
@@ -276,8 +296,8 @@ function Game({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePuzzle }) {
 
   const cellAt = (clientX: number, clientY: number, clamp: boolean): number => {
     const rect = svgRef.current!.getBoundingClientRect();
-    let x = Math.floor((clientX - rect.left - left) / cell);
-    let y = Math.floor((clientY - rect.top - top) / cell);
+    let x = Math.floor((clientX - rect.left + bx - left) / cell);
+    let y = Math.floor((clientY - rect.top + by - top) / cell);
     if (clamp) {
       x = Math.max(0, Math.min(w - 1, x));
       y = Math.max(0, Math.min(h - 1, y));
@@ -454,42 +474,64 @@ function Game({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePuzzle }) {
       </div>
 
       <div className="play-scroll" ref={scroller}>
-        <svg
-          ref={svgRef}
-          className="play-board"
-          width={W}
-          height={H}
-          viewBox={`0 0 ${W} ${H}`}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onContextMenu={(e) => e.preventDefault()}
-          role="img"
-          aria-label={title}
-        >
-          <rect x={left} y={top} width={w * cell} height={h * cell} fill="#fff" />
-          <Labels p={p} left={left} top={top} cell={cell} />
-          <Paint p={p} marks={marks} left={left} top={top} cell={cell} />
-          <Grid w={w} h={h} left={left} top={top} cell={cell} bold={p.kind === 'nonogram' ? 5 : 0} />
-          {p.kind === 'nonogram' && <NonogramClues p={p} marks={marks} left={left} top={top} cell={cell} slot={slot} />}
-          {p.kind === 'fillapix' && <FillAPixClues p={p} marks={marks} left={left} top={top} cell={cell} />}
-          {locked.size > 0 && (
-            <path
-              d={[...locked].map((i) => `M${left + (i % w) * cell + 2} ${top + Math.floor(i / w) * cell + 2}h${Math.max(3, cell * 0.22)}l${-Math.max(3, cell * 0.22)} ${Math.max(3, cell * 0.22)}z`).join('')}
-              fill="#e4572e"
-              opacity={0.8}
-            />
+        <div className="play-sheet" style={{ width: W }}>
+          {p.kind === 'nonogram' && (
+            <div className={`play-top${stickTop ? ' is-sticky' : ''}`} style={{ height: by }}>
+              <div className={`play-corner${stickLeft ? ' is-sticky' : ''}`} style={{ width: bx }} />
+              <svg className="play-clues" width={W - bx} height={by} viewBox={`${bx} 0 ${W - bx} ${by}`} aria-hidden>
+                <NonogramClues p={p} marks={marks} left={left} top={top} cell={cell} slot={slot} />
+              </svg>
+            </div>
           )}
-          {checked && checked.length > 0 && (
-            <path
-              d={checked.map((i) => squarePath(left + (i % w) * cell + 1.5, top + Math.floor(i / w) * cell + 1.5, cell - 3)).join('')}
-              fill="none"
-              stroke="#d6362a"
-              strokeWidth={2.5}
-            />
-          )}
-        </svg>
+          <div className="play-main">
+            {p.kind === 'nonogram' && (
+              <svg
+                className={`play-clues play-row-clues${stickLeft ? ' is-sticky' : ''}`}
+                width={bx}
+                height={H - by}
+                viewBox={`0 ${by} ${bx} ${H - by}`}
+                aria-hidden
+              >
+                <NonogramClues p={p} marks={marks} left={left} top={top} cell={cell} slot={slot} />
+              </svg>
+            )}
+            <svg
+              ref={svgRef}
+              className="play-board"
+              width={W - bx}
+              height={H - by}
+              viewBox={`${bx} ${by} ${W - bx} ${H - by}`}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+              onContextMenu={(e) => e.preventDefault()}
+              role="img"
+              aria-label={title}
+            >
+              <rect x={left} y={top} width={w * cell} height={h * cell} fill="#fff" />
+              <Labels p={p} left={left} top={top} cell={cell} />
+              <Paint p={p} marks={marks} left={left} top={top} cell={cell} />
+              <Grid w={w} h={h} left={left} top={top} cell={cell} bold={p.kind === 'nonogram' ? 5 : 0} />
+              {p.kind === 'fillapix' && <FillAPixClues p={p} marks={marks} left={left} top={top} cell={cell} />}
+              {locked.size > 0 && (
+                <path
+                  d={[...locked].map((i) => `M${left + (i % w) * cell + 2} ${top + Math.floor(i / w) * cell + 2}h${Math.max(3, cell * 0.22)}l${-Math.max(3, cell * 0.22)} ${Math.max(3, cell * 0.22)}z`).join('')}
+                  fill="#e4572e"
+                  opacity={0.8}
+                />
+              )}
+              {checked && checked.length > 0 && (
+                <path
+                  d={checked.map((i) => squarePath(left + (i % w) * cell + 1.5, top + Math.floor(i / w) * cell + 1.5, cell - 3)).join('')}
+                  fill="none"
+                  stroke="#d6362a"
+                  strokeWidth={2.5}
+                />
+              )}
+            </svg>
+          </div>
+        </div>
       </div>
 
       <p className="play-hint muted">{hint}</p>
@@ -564,7 +606,7 @@ function Game({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePuzzle }) {
 
 /* ---------------- Board layers ---------------- */
 
-function Grid({ w, h, left, top, cell, bold }: { w: number; h: number; left: number; top: number; cell: number; bold: number }) {
+const Grid = memo(function Grid({ w, h, left, top, cell, bold }: { w: number; h: number; left: number; top: number; cell: number; bold: number }) {
   const thin: string[] = [];
   const thick: string[] = [];
   for (let x = 0; x <= w; x++) (bold && x % bold === 0 ? thick : thin).push(`M${left + x * cell} ${top}v${h * cell}`);
@@ -576,9 +618,9 @@ function Grid({ w, h, left, top, cell, bold }: { w: number; h: number; left: num
       <rect x={left} y={top} width={w * cell} height={h * cell} stroke="#1d2230" strokeWidth={2} />
     </g>
   );
-}
+});
 
-function Paint({ p, marks, left, top, cell }: { p: PlayablePuzzle; marks: number[]; left: number; top: number; cell: number }) {
+const Paint = memo(function Paint({ p, marks, left, top, cell }: { p: PlayablePuzzle; marks: number[]; left: number; top: number; cell: number }) {
   const w = p.width;
   const palette = p.kind === 'fillapix' ? ['#ffffff', '#1d2230'] : p.palette;
   const byValue = new Map<number, string[]>();
@@ -609,7 +651,7 @@ function Paint({ p, marks, left, top, cell }: { p: PlayablePuzzle; marks: number
       )}
     </g>
   );
-}
+});
 
 /** Colour-by-code numbers, under the paint: a painted cell no longer needs its code. */
 function Labels({ p, left, top, cell }: { p: PlayablePuzzle; left: number; top: number; cell: number }) {
