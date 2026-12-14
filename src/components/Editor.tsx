@@ -25,6 +25,7 @@ import {
   IconImage,
   IconInfo,
   IconMinus,
+  IconMore,
   IconPlus,
   IconPrinter,
   IconRedo,
@@ -43,7 +44,7 @@ import { DEFAULT_PHOTO_TOOLS, PhotoStage, PhotoThumb, PhotoToolbar, photoToMask,
 import { DEFAULT_PIXEL_TOOLS, PixelStage, PixelToolbar, type PixelTools } from './PixelStage';
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
 import { analyzeNonogram, type NonogramAnalysis } from '../lib/modes/nonogramSolver';
-import { Segmented, Slider, Toggle } from './ui';
+import { Menu, MenuItem, More, Segmented, Slider, Toggle } from './ui';
 import { tr, useT, type Messages } from '../i18n';
 
 interface Source {
@@ -525,13 +526,17 @@ export function Editor({ id }: { id: string | null }) {
               { value: 'preview', label: e_.preview, icon: <IconEye size={16} /> },
             ]}
           />
-          <button className="btn" onClick={() => void save()} disabled={!source || saving} title={e_.saveTitle}>
+          <button className="btn save-btn" onClick={() => void save()} disabled={!source || saving} title={e_.saveTitle} aria-label={e_.save}>
             <IconSave size={17} />
             <span>{e_.save}</span>
           </button>
-          <button className="btn icon-only" onClick={() => void duplicate()} disabled={!source || saving || !id} aria-label={e_.duplicate} title={e_.duplicateTitle}>
-            <IconCopy size={17} />
-          </button>
+          {source && id && (
+            <Menu label={e_.moreActions} triggerClassName="btn icon-only" trigger={<IconMore size={18} />}>
+              <MenuItem icon={<IconCopy size={16} />} onSelect={() => void duplicate()}>
+                {e_.duplicateTitle}
+              </MenuItem>
+            </Menu>
+          )}
           <button className="btn primary" onClick={() => void print()} disabled={!source || saving}>
             <IconPrinter size={17} />
             <span>{e_.print}</span>
@@ -602,6 +607,12 @@ export function Editor({ id }: { id: string | null }) {
                   <IconImage size={16} /> {e_.replace}
                 </button>
               </div>
+              <div className="panel-row">
+                <button className="btn small" onClick={openCrop}>
+                  <IconCrop size={16} /> {e_.cropAndBackground}
+                </button>
+              </div>
+              <More label={e_.moreOptions}>
               <Slider label={e_.straighten} value={settings.straighten} min={-45} max={45} step={0.5} onChange={slide('straighten')} format={(v) => `${v > 0 ? '+' : ''}${v}°`} />
               <div className="panel-row">
                 <label className="field inline">
@@ -617,20 +628,11 @@ export function Editor({ id }: { id: string | null }) {
                 </label>
               </div>
               <div className="panel-row">
-                <button className="btn small" onClick={openCrop}>
-                  <IconCrop size={16} /> {e_.crop}
-                </button>
                 <button className="btn small ghost" onClick={resetCrop}>
                   {e_.resetCrop}
                 </button>
               </div>
-              <p className="hint">
-                {e_.cropHintBefore}
-                <button className="link" onClick={openCrop}>
-                  {e_.cropHintLink}
-                </button>
-                {e_.cropHintAfter}
-              </p>
+              </More>
             </>
           )}
         </section>
@@ -640,7 +642,7 @@ export function Editor({ id }: { id: string | null }) {
             <span className="step">2</span> {e_.stepType}
           </h2>
           <div className="mode-list">
-            {MODES.map((m) => (
+            {MODES.filter((m) => !m.standalone).map((m) => (
               <button key={m.id} className={`mode-card ${m.id === mode ? 'active' : ''}`} aria-pressed={m.id === mode} title={t.modes[m.id].tagline} onClick={() => changeMode(m.id)}>
                 <ModeBadge mode={m.id} size={30} />
                 <span>{t.modes[m.id].name}</span>
@@ -650,6 +652,13 @@ export function Editor({ id }: { id: string | null }) {
           <p className="mode-desc">
             <strong>{t.modes[mode].name}.</strong> {t.modes[mode].tagline}
           </p>
+          <button className="mode-aside" onClick={() => changeMode('whodunit')}>
+            <ModeBadge mode="whodunit" size={26} />
+            <span>
+              <strong>{t.modes.whodunit.name}</strong>
+              <span>{e_.whodunitAside}</span>
+            </span>
+          </button>
         </section>
 
         <section className="panel">
@@ -658,16 +667,17 @@ export function Editor({ id }: { id: string | null }) {
           </h2>
           <Slider label={e_.width} value={settings.gridWidth} min={5} max={def.maxWidth} onChange={slide('gridWidth')} />
           {!settings.lockAspect && <Slider label={e_.height} value={settings.gridHeight} min={5} max={Math.round(def.maxWidth * 1.5)} onChange={slide('gridHeight')} />}
+          <span className="size-chip">
+            {e_.cells(settings.gridWidth, settings.gridHeight)}
+            {mode === 'labymage' ? e_.mazeSize(settings.gridWidth * 2, settings.gridHeight * 2) : ''}
+          </span>
+          <More label={e_.moreOptions}>
           <Toggle
             label={e_.heightFollows}
             checked={settings.lockAspect}
             onChange={(v) => update({ lockAspect: v })}
             hint={e_.heightFollowsHint}
           />
-          <span className="size-chip">
-            {e_.cells(settings.gridWidth, settings.gridHeight)}
-            {mode === 'labymage' ? e_.mazeSize(settings.gridWidth * 2, settings.gridHeight * 2) : ''}
-          </span>
           <div className="field">
             <span>{e_.cellTakes}</span>
             <Segmented
@@ -686,6 +696,7 @@ export function Editor({ id }: { id: string | null }) {
                 : e_.averageHint}
             </span>
           </div>
+          </More>
           {settings.converter < 2 && (
             <div className="alert info compact">
               <span>{e_.legacy}</span>
@@ -711,9 +722,6 @@ export function Editor({ id }: { id: string | null }) {
             </>
           )}
           {show('colors') && !isBinary && <Slider label={e_.colours} value={settings.colors} min={2} max={16} onChange={slide('colors')} />}
-          {show('blankLightest') && !isBinary && (
-            <Toggle label={e_.lightestWhite} checked={settings.blankLightest} onChange={(v) => update({ blankLightest: v })} hint={e_.lightestWhiteHint} />
-          )}
           {show('dither') &&
             (settings.converter < 2 || def.kind(settings) === 'mystery' ? (
               <Toggle label={e_.dither} checked={settings.dither} onChange={(v) => update({ dither: v })} />
@@ -733,20 +741,6 @@ export function Editor({ id }: { id: string | null }) {
                 />
               </div>
             ))}
-          {show('dither') && settings.dither && <Slider label={e_.shadingStrength} value={settings.ditherAmount} min={10} max={100} step={5} onChange={slide('ditherAmount')} format={(v) => `${v}%`} />}
-          {def.kind(settings) !== 'mystery' && (
-            <>
-              <Slider
-                label={e_.mergeSmaller}
-                value={settings.minRegion}
-                min={0}
-                max={12}
-                onChange={slide('minRegion')}
-                format={(v) => (settings.dither ? e_.offWhileShading : v < 2 ? e_.off : e_.nCells(v))}
-              />
-              <p className="hint">{e_.mergeHint}</p>
-            </>
-          )}
           {show('labelStyle') && (
             <>
               <label className="field">
@@ -773,9 +767,6 @@ export function Editor({ id }: { id: string | null }) {
           {show('dots') && (
             <>
               <Slider label={e_.dotsDetail} value={settings.dotsDetail} min={0.3} max={4} step={0.1} onChange={slide('dotsDetail')} format={(v) => v.toFixed(1)} />
-              <Slider label={e_.dotsMinRegion} value={settings.dotsMinRegion} min={1} max={60} onChange={slide('dotsMinRegion')} format={e_.nCells} />
-              <Slider label={e_.dotsMaxGap} value={settings.dotsMaxGap} min={1} max={12} step={0.5} onChange={slide('dotsMaxGap')} format={e_.nCells} />
-              <Slider label={e_.dotsMax} value={settings.dotsMaxDots} min={20} max={600} step={10} onChange={slide('dotsMaxDots')} />
             </>
           )}
           {show('logipix') && (
@@ -802,6 +793,33 @@ export function Editor({ id }: { id: string | null }) {
               <span className="hint">{e_.shuffleHint}</span>
             </div>
           )}
+          <More label={e_.moreOptions}>
+            {show('blankLightest') && !isBinary && (
+              <Toggle label={e_.lightestWhite} checked={settings.blankLightest} onChange={(v) => update({ blankLightest: v })} hint={e_.lightestWhiteHint} />
+            )}
+            {show('dither') && settings.dither && <Slider label={e_.shadingStrength} value={settings.ditherAmount} min={10} max={100} step={5} onChange={slide('ditherAmount')} format={(v) => `${v}%`} />}
+            {def.kind(settings) !== 'mystery' && (
+              <>
+                <Slider
+                  label={e_.mergeSmaller}
+                  value={settings.minRegion}
+                  min={0}
+                  max={12}
+                  onChange={slide('minRegion')}
+                  format={(v) => (settings.dither ? e_.offWhileShading : v < 2 ? e_.off : e_.nCells(v))}
+                />
+                <p className="hint">{e_.mergeHint}</p>
+              </>
+            )}
+            {show('dots') && (
+              <>
+                <Slider label={e_.dotsMinRegion} value={settings.dotsMinRegion} min={1} max={60} onChange={slide('dotsMinRegion')} format={e_.nCells} />
+                <Slider label={e_.dotsMaxGap} value={settings.dotsMaxGap} min={1} max={12} step={0.5} onChange={slide('dotsMaxGap')} format={e_.nCells} />
+                <Slider label={e_.dotsMax} value={settings.dotsMaxDots} min={20} max={600} step={10} onChange={slide('dotsMaxDots')} />
+              </>
+            )}
+            <Toggle label={e_.invert} checked={settings.invert} onChange={(v) => update({ invert: v })} />
+          </More>
         </section>
 
         <section className="panel">
@@ -816,6 +834,7 @@ export function Editor({ id }: { id: string | null }) {
               {e_.reset}
             </button>
           </div>
+          <More label={e_.fineTune}>
           <Toggle label={e_.autoLevels} checked={settings.autoLevels} onChange={(v) => update({ autoLevels: v })} hint={e_.autoLevelsHint} />
           <Slider label={e_.brightness} value={settings.brightness} min={-100} max={100} onChange={slide('brightness')} />
           <Slider label={e_.contrast} value={settings.contrast} min={-100} max={100} onChange={slide('contrast')} />
@@ -830,7 +849,7 @@ export function Editor({ id }: { id: string | null }) {
           {(settings.despeckle > 0 || settings.converter < 2) && (
             <Slider label={e_.despeckle} value={settings.despeckle} min={0} max={3} onChange={slide('despeckle')} format={(v) => (v === 0 ? e_.off : `${v}`)} />
           )}
-          <Toggle label={e_.invert} checked={settings.invert} onChange={(v) => update({ invert: v })} />
+          </More>
           {source && (
             <div className="cleanup-status">
               <div>

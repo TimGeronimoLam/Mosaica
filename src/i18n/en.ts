@@ -237,6 +237,7 @@ export const en = {
     saveTitle: 'Save (Ctrl+S)',
     duplicate: 'Duplicate',
     duplicateTitle: 'Save and make a copy to edit',
+    moreActions: 'More actions',
     print: 'Print…',
     settings: 'Mosaic settings',
 
@@ -255,11 +256,11 @@ export const en = {
     straighten: 'Straighten',
     cropShape: 'Crop shape',
     sameAsGrid: 'Same as the grid',
-    crop: 'Crop…',
+    cropAndBackground: 'Crop & background…',
+    moreOptions: 'More options',
+    fineTune: 'Fine-tune by hand',
+    whodunitAside: 'A murder mystery built from several photos, in its own editor.',
     resetCrop: 'Reset crop',
-    cropHintBefore: 'Crop to any shape in the ',
-    cropHintLink: 'Photo view',
-    cropHintAfter: ', where you can also remove a busy background. A tight crop gives each detail more cells.',
 
     stepType: 'Puzzle type',
 
@@ -284,7 +285,7 @@ export const en = {
     autoThresholdTitle: "Pick the cut that best separates the photo's dark and light parts (Otsu's method)",
     colours: 'Colours',
     lightestWhite: 'Lightest colour stays white',
-    lightestWhiteHint: 'The lightest colour becomes code 0 and is left unpainted.',
+    lightestWhiteHint: 'If the lightest colour is close to white, it becomes code 0 and is left unpainted.',
     dither: 'Dither (textured shading)',
     shading: 'Shading',
     flat: 'Flat',

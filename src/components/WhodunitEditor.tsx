@@ -9,9 +9,9 @@ import { WHODUNIT_MAX, WHODUNIT_MIN, generateWhodunit, personLabels, whodunitGri
 import { randomSeed } from '../lib/rng';
 import { renderThumbnail } from '../lib/thumbnail';
 import { href, navigate } from '../router';
-import { IconChevronDown, IconCopy, IconEye, IconInfo, IconMinus, IconPlus, IconPrinter, IconRedo, IconSave, IconShuffle, IconSliders, IconUndo, IconUpload, IconX, ModeChip } from './Icons';
+import { IconChevronDown, IconCopy, IconEye, IconInfo, IconMinus, IconMore, IconPlus, IconPrinter, IconRedo, IconSave, IconShuffle, IconSliders, IconUndo, IconUpload, IconX, ModeChip } from './Icons';
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
-import { Segmented, Slider } from './ui';
+import { Menu, MenuItem, Segmented, Slider } from './ui';
 import { tr, useT } from '../i18n';
 
 /** Everything undo/redo covers. `people` always holds the largest cast, so shrinking the flat keeps the photos. */
@@ -332,13 +332,17 @@ export function WhodunitEditor({ id }: { id: string | null }) {
               { value: 'preview', label: e_.preview, icon: <IconEye size={16} /> },
             ]}
           />
-          <button className="btn" onClick={() => void save()} disabled={saving} title={e_.saveTitle}>
+          <button className="btn save-btn" onClick={() => void save()} disabled={saving} title={e_.saveTitle} aria-label={e_.save}>
             <IconSave size={17} />
             <span>{e_.save}</span>
           </button>
-          <button className="btn icon-only" onClick={() => void duplicate()} disabled={saving || !id} aria-label={e_.duplicate} title={e_.duplicateTitle}>
-            <IconCopy size={17} />
-          </button>
+          {id && (
+            <Menu label={e_.moreActions} triggerClassName="btn icon-only" trigger={<IconMore size={18} />}>
+              <MenuItem icon={<IconCopy size={16} />} onSelect={() => void duplicate()}>
+                {e_.duplicateTitle}
+              </MenuItem>
+            </Menu>
+          )}
           <button className="btn primary" onClick={() => void print()} disabled={saving}>
             <IconPrinter size={17} />
             <span>{e_.print}</span>

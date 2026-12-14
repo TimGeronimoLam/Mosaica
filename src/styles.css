@@ -1343,6 +1343,87 @@ input[type='range']:focus-visible::-moz-range-thumb {
   color: var(--ink);
 }
 
+.mode-aside {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 11px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 11px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.mode-aside:hover {
+  border-color: var(--ink-2);
+  background: var(--surface-2);
+}
+
+.mode-aside > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.mode-aside strong {
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+
+/* "More options": settings folded away */
+
+.more {
+  margin-top: 12px;
+}
+
+.more summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  border-radius: 6px;
+}
+
+.more summary::-webkit-details-marker {
+  display: none;
+}
+
+.more summary:hover {
+  color: var(--ink);
+}
+
+.more summary:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+.more-chevron {
+  transition: transform 0.15s;
+}
+
+.more[open] .more-chevron {
+  transform: rotate(180deg);
+}
+
+.more-body {
+  padding: 4px 0 2px 12px;
+  margin-top: 4px;
+  border-left: 2px solid var(--line);
+}
+
 .size-chip {
   display: inline-flex;
   align-items: center;
@@ -2737,6 +2818,15 @@ input[type='range']:focus-visible::-moz-range-thumb {
 
   .editor-actions .btn {
     padding: 0 12px;
+  }
+
+  .editor-actions .save-btn span {
+    display: none;
+  }
+
+  .editor-actions .save-btn {
+    width: 40px;
+    padding: 0;
   }
 }
 
