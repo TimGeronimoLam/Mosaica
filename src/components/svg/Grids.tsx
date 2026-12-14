@@ -152,7 +152,7 @@ export function ColorByCodeSvg({ puzzle, solution }: { puzzle: ColorByCodePuzzle
 
 /* ---------------- Mystery portrait ---------------- */
 
-function ShapeGlyph({ code, x, y, size }: { code: number; x: number; y: number; size: number }) {
+export function ShapeGlyph({ code, x, y, size }: { code: number; x: number; y: number; size: number }) {
   const poly = MYSTERY_POLYGONS[code];
   if (!poly) return null;
   const pts = poly

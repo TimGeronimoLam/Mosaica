@@ -4,10 +4,10 @@ import { ROOM_TINT, personLabels } from '../../lib/modes/whodunit';
 import { useT, type Messages } from '../../i18n';
 import { SvgFrame } from './common';
 
-const W = 200;
-const BOARD = 150;
-const BX = (W - BOARD) / 2;
-const BY = 4;
+export const W = 200;
+export const BOARD = 150;
+export const BX = (W - BOARD) / 2;
+export const BY = 4;
 const INK = '#2b2b2b';
 const RED = '#c62828';
 
@@ -178,7 +178,7 @@ function ObjectIcon({ kind, w = 1 }: { kind: WhodunitObjectKind; w?: number }) {
 }
 
 /** A person: their photo in a circle, or their letter. */
-function Token({
+export function Token({
   cx,
   cy,
   r,
@@ -224,10 +224,17 @@ function Token({
   );
 }
 
+/** Height of the floor plan with its legend of objects. */
+export function whodunitBoardHeight(p: WhodunitPuzzle): number {
+  const kinds = new Set(p.objects.map((o) => o.kind)).size;
+  return BY + BOARD + 5 + Math.ceil(kinds / 3) * 9 + 2;
+}
+
 /** The desk comes last: its name is long (in German above all) and gets a legend row to itself. */
 const OBJECT_ORDER: WhodunitObjectKind[] = ['bread', 'crochet', 'bags', 'ivy', 'futon', 'bong', 'desk'];
 
-export function WhodunitSvg({ puzzle: p, solution }: { puzzle: WhodunitPuzzle; solution: boolean }) {
+/** The whole sheet, or with `boardOnly` just the floor plan and its legend (for playing, where the statements are shown as text). */
+export function WhodunitSvg({ puzzle: p, solution, boardOnly = false }: { puzzle: WhodunitPuzzle; solution: boolean; boardOnly?: boolean }) {
   const t = useT();
   const w = t.whodunit;
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -274,7 +281,7 @@ export function WhodunitSvg({ puzzle: p, solution }: { puzzle: WhodunitPuzzle; s
     return pos;
   });
   if (cards.length % 2 === 1) y += placed[placed.length - 1].rowH + 3;
-  const H = y + 1;
+  const H = boardOnly ? whodunitBoardHeight(p) : y + 1;
 
   return (
     <SvgFrame width={W} height={H} className="whodunit-svg">
@@ -354,7 +361,7 @@ export function WhodunitSvg({ puzzle: p, solution }: { puzzle: WhodunitPuzzle; s
         );
       })}
 
-      {placed.map(({ who, person, lines, silent, x, y: top, rowH }) => {
+      {!boardOnly && placed.map(({ who, person, lines, silent, x, y: top, rowH }) => {
         const culprit = solution && who === p.murderer;
         const role = who === 0 ? w.victim : culprit ? w.culprit : null;
         const name = person.name.trim() || labels[who];

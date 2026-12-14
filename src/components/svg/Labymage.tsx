@@ -5,8 +5,10 @@ const N = 1;
 const E = 2;
 const S = 4;
 const W = 8;
-const CELL = 6;
-const MARGIN = 12;
+export const MAZE_CELL = 6;
+const CELL = MAZE_CELL;
+export const MAZE_MARGIN = 12;
+const MARGIN = MAZE_MARGIN;
 
 export function LabymageSvg({ puzzle, solution }: { puzzle: LabymagePuzzle; solution: boolean }) {
   const { width, height, open, entrance, exit, path } = puzzle;
