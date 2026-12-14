@@ -125,7 +125,7 @@ export const en = {
     heroTitle: 'Turn any picture into a puzzle ',
     heroTitleEm: 'you can print.',
     heroLead:
-      'Drop in a photo, a drawing or a logo. Mosaica turns it into pixel art, then into a nonogram, a colour-by-code grid, a maze and more, ready to print on its own or as a whole book.',
+      'Drop in a photo, a drawing or a logo. Mosaica turns it into pixel art, then into a nonogram, a colour-by-code grid, a maze and more, ready to print on its own or as a whole book. Many can be played right here on screen, or sent to a friend as a link.',
     makeFirst: 'Make your first mosaic',
     importBackup: 'Import a backup',
     heroNote: 'Everything stays in this browser. Nothing is uploaded.',

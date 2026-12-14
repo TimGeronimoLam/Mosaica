@@ -122,7 +122,7 @@ export const de: Messages = {
     heroTitle: 'Mach aus jedem Bild ein Rätsel, ',
     heroTitleEm: 'das du drucken kannst.',
     heroLead:
-      'Lade ein Foto, eine Zeichnung oder ein Logo. Mosaica macht daraus Pixelkunst und dann ein Nonogramm, ein Malen-nach-Zahlen-Raster, ein Labyrinth und mehr, fertig zum Drucken als einzelnes Blatt oder als ganzes Buch.',
+      'Lade ein Foto, eine Zeichnung oder ein Logo. Mosaica macht daraus Pixelkunst und dann ein Nonogramm, ein Malen-nach-Zahlen-Raster, ein Labyrinth und mehr, fertig zum Drucken als einzelnes Blatt oder als ganzes Buch. Viele lassen sich auch hier am Bildschirm spielen oder als Link verschicken.',
     makeFirst: 'Erstes Mosaik erstellen',
     importBackup: 'Sicherung importieren',
     heroNote: 'Alles bleibt in diesem Browser. Nichts wird hochgeladen.',
