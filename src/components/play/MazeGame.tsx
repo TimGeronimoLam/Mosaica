@@ -44,7 +44,7 @@ export function MazeGame({ data, puzzle: p }: { data: Loaded; puzzle: LabymagePu
     return x < 0 || y < 0 || x >= p.width || y >= p.height ? -1 : y * p.width + x;
   };
 
-  const { boardProps, zoomBy } = useBoardGestures(scroller, scale, setScale, min, max, {
+  const { boardProps, zoomBy } = useBoardGestures(scroller, scale, setScale, min, max, session.stroking, {
     down: (e) => {
       if (session.solved) return false;
       const c = cellAt(e);

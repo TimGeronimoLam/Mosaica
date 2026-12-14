@@ -63,7 +63,7 @@ export function WhodunitGame({ data, puzzle: p }: { data: Loaded; puzzle: Whodun
     }
   };
 
-  const { boardProps, zoomBy } = useBoardGestures(scroller, scale, setScale, min, max, {
+  const { boardProps, zoomBy } = useBoardGestures(scroller, scale, setScale, min, max, session.stroking, {
     down: (e) => {
       if (session.solved) return false;
       const c = cellAt(e);
