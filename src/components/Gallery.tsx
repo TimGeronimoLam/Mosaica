@@ -5,8 +5,10 @@ import { deleteBook, deleteMosaic, newId, putBook, putMosaic } from '../lib/db';
 import { MODES, MODE_BY_ID, editorPath } from '../lib/modes';
 import { downloadJson, exportMosaics, importBackup } from '../lib/serialize';
 import { href } from '../router';
+import { isPlayable } from '../lib/play';
+import { shareLink, shareUrl } from '../lib/share';
 import { Logo } from './Header';
-import { IconArchive, IconBook, IconChevronDown, IconCopy, IconDownload, IconMore, IconPlus, IconPrinter, IconTrash, IconUpload, ModeBadge, ModeChip } from './Icons';
+import { IconArchive, IconBook, IconChevronDown, IconCopy, IconDownload, IconMore, IconPlay, IconPlus, IconPrinter, IconShare, IconTrash, IconUpload, ModeBadge, ModeChip } from './Icons';
 import { puzzleSummary } from './PuzzleSvg';
 import { Menu, MenuItem } from './ui';
 import { useT } from '../i18n';
@@ -42,6 +44,15 @@ export function Gallery() {
     if (!window.confirm(t.book.confirmDelete(bk.title || t.book.defaultTitle))) return;
     await deleteBook(bk.id);
     await refreshBooks();
+  };
+
+  const shareOne = async (m: MosaicRecord) => {
+    try {
+      const how = await shareLink(await shareUrl({ title: m.title, mode: m.mode, puzzle: m.puzzle }), m.title || t.untitled);
+      if (how !== 'cancelled') setNotice(how === 'shared' ? t.play.linkShared : t.play.linkCopied);
+    } catch {
+      setNotice(t.play.shareFailed);
+    }
   };
 
   const exportOne = async (m: MosaicRecord) => {
@@ -188,11 +199,21 @@ export function Gallery() {
                       <a className="btn small primary" href={href(editorPath(m.mode, m.id))} aria-label={g.openTitle(title)}>
                         {g.open}
                       </a>
+                      {isPlayable(m.puzzle) && (
+                        <a className="btn small icon-only play-btn" href={href(`/play/${m.id}`)} aria-label={t.play.playTitle(title)} title={t.play.playTitle(title)}>
+                          <IconPlay size={15} />
+                        </a>
+                      )}
                       <a className="btn small print-btn" href={href(`/print/${m.id}`)} aria-label={g.printTitle(title)}>
                         <IconPrinter size={16} />
                         <span className="btn-label">{g.print}</span>
                       </a>
                       <Menu label={g.moreActions(title)} trigger={<IconMore />}>
+                        {isPlayable(m.puzzle) && (
+                          <MenuItem icon={<IconShare size={16} />} onSelect={() => void shareOne(m)}>
+                            {t.play.share}
+                          </MenuItem>
+                        )}
                         <MenuItem icon={<IconCopy size={16} />} onSelect={() => void duplicate(m)}>
                           {g.duplicate}
                         </MenuItem>
