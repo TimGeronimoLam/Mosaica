@@ -64,7 +64,7 @@ describe('fill-a-pix', () => {
   it('produces a puzzle that its own solver can solve to the picture', () => {
     for (const seed of [1, 2, 3]) {
       const g = randomGrid(18, 14, seed);
-      const p = generateFillAPix(g, { difficulty: 'normal', seed, pruneBudgetMs: 100 });
+      const p = generateFillAPix(g, { difficulty: 'normal', seed, pruneWork: 500_000 });
       const solved = solveFillAPix(p, true);
       expect(solved).not.toBeNull();
       expect(solved).toEqual(p.solution);
@@ -76,8 +76,71 @@ describe('fill-a-pix', () => {
 
   it('easy puzzles are solvable with single-clue logic only', () => {
     const g = randomGrid(16, 12, 7);
-    const p = generateFillAPix(g, { difficulty: 'easy', seed: 7, pruneBudgetMs: 100 });
+    const p = generateFillAPix(g, { difficulty: 'easy', seed: 7, pruneWork: 500_000 });
     expect(solveFillAPix(p, false)).toEqual(p.solution);
+  });
+});
+
+/** Every filling that agrees with the printed clues and given cells, by backtracking (small grids only). */
+function fillAPixAnswers(p: ReturnType<typeof generateFillAPix>, cap = 2): number {
+  const { width: w, height: h } = p;
+  const n = w * h;
+  const v = new Int8Array(n).fill(-1);
+  const given = new Map(p.givens.map((c) => [c, p.solution[c]]));
+  const block = (c: number) => {
+    const out: number[] = [];
+    const x = c % w;
+    const y = Math.floor(c / w);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < w && ny < h) out.push(ny * w + nx);
+    }
+    return out;
+  };
+  const clueCells = p.clues.flatMap((c, i) => (c >= 0 ? [i] : []));
+  const blocks = new Map(clueCells.map((c) => [c, block(c)]));
+  const near = Array.from({ length: n }, (_, i) => clueCells.filter((c) => blocks.get(c)!.includes(i)));
+  const ok = (i: number) =>
+    near[i].every((c) => {
+      let filled = 0;
+      let open = 0;
+      for (const j of blocks.get(c)!) {
+        if (v[j] < 0) open++;
+        else filled += v[j];
+      }
+      return filled <= p.clues[c] && filled + open >= p.clues[c];
+    });
+  let found = 0;
+  const go = (i: number) => {
+    if (found >= cap) return;
+    if (i === n) {
+      found++;
+      return;
+    }
+    for (const val of given.has(i) ? [given.get(i)!] : [0, 1]) {
+      v[i] = val;
+      if (ok(i)) go(i + 1);
+    }
+    v[i] = -1;
+  };
+  go(0);
+  return found;
+}
+
+describe('fill-a-pix uniqueness', () => {
+  it('has exactly one answer, checked by brute force', () => {
+    for (const seed of [11, 12, 13, 14, 15, 16]) {
+      for (const difficulty of ['easy', 'normal'] as const) {
+        const p = generateFillAPix(randomGrid(7, 6, seed), { difficulty, seed });
+        expect(fillAPixAnswers(p)).toBe(1);
+      }
+    }
+  });
+
+  it('gives the same puzzle for the same seed', () => {
+    const g = randomGrid(20, 16, 3);
+    expect(generateFillAPix(g, { difficulty: 'normal', seed: 9 })).toEqual(generateFillAPix(g, { difficulty: 'normal', seed: 9 }));
   });
 });
 
