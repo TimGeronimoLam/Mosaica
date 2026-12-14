@@ -1,5 +1,5 @@
 import type { LabymagePuzzle, Side } from '../../types';
-import { SvgFrame } from './common';
+import { SvgFrame, squarePath } from './common';
 
 const N = 1;
 const E = 2;
@@ -89,7 +89,7 @@ export function LabymageSvg({ puzzle, solution }: { puzzle: LabymagePuzzle; solu
   };
 
   const solutionCells = solution
-    ? path.map((c) => `M${ox + (c % width) * CELL} ${oy + Math.floor(c / width) * CELL}h${CELL}v${CELL}h${-CELL}z`).join('')
+    ? path.map((c) => squarePath(ox + (c % width) * CELL, oy + Math.floor(c / width) * CELL, CELL)).join('')
     : '';
 
   return (

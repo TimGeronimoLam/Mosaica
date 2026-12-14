@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { listMosaics } from './lib/db';
+import { listBooks, listMosaics } from './lib/db';
 import { initHistory, pushHistory, redoHistory, undoHistory, type History } from './lib/history';
-import type { MosaicRecord } from './types';
+import type { BookRecord, MosaicRecord } from './types';
 import { tr } from './i18n';
 
 export function useMosaics() {
@@ -22,6 +22,21 @@ export function useMosaics() {
     void refresh();
   }, [refresh]);
   return { mosaics, loading, error, refresh };
+}
+
+export function useBooks() {
+  const [books, setBooks] = useState<BookRecord[]>([]);
+  const refresh = useCallback(async () => {
+    try {
+      setBooks(await listBooks());
+    } catch {
+      /* the gallery reports database errors through useMosaics */
+    }
+  }, []);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+  return { books, refresh };
 }
 
 export function formatDate(ts: number): string {

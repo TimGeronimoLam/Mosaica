@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import type { MosaicRecord } from '../types';
-import { formatDate, useMosaics } from '../hooks';
-import { deleteMosaic, newId, putMosaic } from '../lib/db';
+import type { BookRecord, MosaicRecord } from '../types';
+import { formatDate, useBooks, useMosaics } from '../hooks';
+import { deleteBook, deleteMosaic, newId, putBook, putMosaic } from '../lib/db';
 import { MODES, MODE_BY_ID, editorPath } from '../lib/modes';
-import { downloadJson, exportMosaics, importMosaics } from '../lib/serialize';
+import { downloadJson, exportMosaics, importBackup } from '../lib/serialize';
 import { href } from '../router';
 import { Logo } from './Header';
 import { IconArchive, IconBook, IconChevronDown, IconCopy, IconDownload, IconMore, IconPlus, IconPrinter, IconTrash, IconUpload, ModeBadge, ModeChip } from './Icons';
@@ -15,6 +15,8 @@ export function Gallery() {
   const t = useT();
   const g = t.gallery;
   const { mosaics, loading, error, refresh } = useMosaics();
+  const { books, refresh: refreshBooks } = useBooks();
+  const byId = new Map(mosaics.map((m) => [m.id, m]));
   const [notice, setNotice] = useState<string | null>(null);
   const importInput = useRef<HTMLInputElement>(null);
 
@@ -30,20 +32,33 @@ export function Gallery() {
     await refresh();
   };
 
+  const duplicateBook = async (bk: BookRecord) => {
+    const now = Date.now();
+    await putBook({ ...bk, id: newId(), title: g.copyTitle(bk.title || t.book.defaultTitle), createdAt: now, updatedAt: now });
+    await refreshBooks();
+  };
+
+  const removeBook = async (bk: BookRecord) => {
+    if (!window.confirm(t.book.confirmDelete(bk.title || t.book.defaultTitle))) return;
+    await deleteBook(bk.id);
+    await refreshBooks();
+  };
+
   const exportOne = async (m: MosaicRecord) => {
     downloadJson(await exportMosaics([m]), `${(m.title || 'mosaic').replace(/[^\w-]+/g, '_')}.mosaica.json`);
   };
 
   const exportAll = async () => {
-    downloadJson(await exportMosaics(mosaics), `mosaica-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    downloadJson(await exportMosaics(mosaics, books), `mosaica-backup-${new Date().toISOString().slice(0, 10)}.json`);
   };
 
   const onImport = async (file: File | undefined) => {
     if (!file) return;
     try {
-      const records = await importMosaics(JSON.parse(await file.text()));
+      const { mosaics: records, books: imported } = await importBackup(JSON.parse(await file.text()));
       for (const r of records) await putMosaic(r);
-      await refresh();
+      for (const bk of imported) await putBook(bk);
+      await Promise.all([refresh(), refreshBooks()]);
       setNotice(g.imported(records.length));
     } catch (e) {
       setNotice(e instanceof Error ? e.message : String(e));
@@ -194,6 +209,62 @@ export function Gallery() {
               );
             })}
           </div>
+          {books.length > 0 && (
+            <section className="books-section" aria-labelledby="books-heading">
+              <div className="page-head">
+                <div>
+                  <h2 id="books-heading">
+                    {g.books} <span className="count">{books.length}</span>
+                  </h2>
+                  <p className="muted">{g.booksLead}</p>
+                </div>
+                <div className="page-actions">
+                  <a className="btn" href={href('/book')}>
+                    <IconPlus /> {g.newBook}
+                  </a>
+                </div>
+              </div>
+              <div className="cards">
+                {books.map((bk) => {
+                  const title = bk.title || t.book.defaultTitle;
+                  const inBook = bk.mosaicIds.map((mid) => byId.get(mid)).filter((m): m is MosaicRecord => !!m);
+                  const path = href(`/book/${bk.id}`);
+                  return (
+                    <article key={bk.id} className="card">
+                      <a className="card-thumb book-cover-thumb" data-n={Math.min(inBook.length, 4)} href={path} tabIndex={-1} aria-hidden="true">
+                        {inBook.slice(0, 4).map((m) => (
+                          <img key={m.id} src={m.thumbnail} alt="" />
+                        ))}
+                      </a>
+                      <div className="card-main">
+                        <div className="card-body">
+                          <h2 className="card-title" title={title}>
+                            <a href={path}>{title}</a>
+                          </h2>
+                          <p className="card-meta">
+                            {t.sheet.puzzles(inBook.length)} · {formatDate(bk.updatedAt)}
+                          </p>
+                        </div>
+                        <div className="card-actions">
+                          <a className="btn small primary" href={path} aria-label={g.openTitle(title)}>
+                            <IconPrinter size={16} /> {g.open}
+                          </a>
+                          <Menu label={g.moreActions(title)} trigger={<IconMore />}>
+                            <MenuItem icon={<IconCopy size={16} />} onSelect={() => void duplicateBook(bk)}>
+                              {g.duplicate}
+                            </MenuItem>
+                            <MenuItem danger icon={<IconTrash size={16} />} onSelect={() => void removeBook(bk)}>
+                              {g.delete}
+                            </MenuItem>
+                          </Menu>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </>
       )}
     </div>

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { MosaicRecord, PaperSize } from '../types';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { BookRecord, MosaicRecord, PaperSize } from '../types';
 import { useMosaics } from '../hooks';
+import { deleteBook, getBook, newId, putBook } from '../lib/db';
 import { MODES } from '../lib/modes';
-import { href } from '../router';
+import { href, navigate } from '../router';
 import { Logo } from './Header';
-import { IconArrowDown, IconArrowLeft, IconArrowUp, IconBook, IconInfo, IconPlus, IconPrinter } from './Icons';
+import { IconArrowDown, IconArrowLeft, IconArrowUp, IconBook, IconInfo, IconPlus, IconPrinter, IconSave, IconTrash } from './Icons';
 import { PrintRoot, PuzzleSheet, Sheet, SheetFooter } from './Sheet';
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
 import { Segmented, Toggle } from './ui';
@@ -30,6 +31,7 @@ const DEFAULTS: BookOptions = {
   showRules: true,
 };
 
+/** Options for a new book: the last ones used, so a fresh book starts where the previous one left off. */
 function loadOptions(): BookOptions {
   try {
     const raw = localStorage.getItem('mosaica.book');
@@ -41,39 +43,133 @@ function loadOptions(): BookOptions {
   }
 }
 
-export function BookView({ query }: { query: URLSearchParams }) {
+function optionsOf(book: BookRecord): BookOptions {
+  const { title, subtitle, paper, includeSolutions, includeHowTo, includeContents, showRules } = book;
+  return { title, subtitle, paper, includeSolutions, includeHowTo, includeContents, showRules };
+}
+
+/** What a save stores, as a string to compare against. */
+const snapshot = (opts: BookOptions, ids: string[]) => JSON.stringify([opts, ids]);
+
+export function BookView({ id, query }: { id: string | null; query: URLSearchParams }) {
   const t = useT();
   const b = t.book;
-  const { mosaics, loading } = useMosaics();
-  const [opts, setOpts] = useState<BookOptions>(loadOptions);
+  const { mosaics, loading: mosaicsLoading } = useMosaics();
+  // undefined while a saved book is loading, null for a new (or missing) book.
+  const [book, setBook] = useState<BookRecord | null | undefined>(id ? undefined : null);
+  const [opts, setOpts] = useState<BookOptions>(() => (id ? DEFAULTS : loadOptions()));
   const [order, setOrder] = useState<string[] | null>(null);
   const [selected, setSelected] = useState<Set<string> | null>(null);
+  const [saved, setSaved] = useState<{ opts: BookOptions; ids: string[]; at: number } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const loading = mosaicsLoading || book === undefined;
 
   useEffect(() => {
+    if (!id) return;
+    let live = true;
+    getBook(id)
+      .then((rec) => {
+        if (!live) return;
+        setBook(rec ?? null);
+        if (!rec) {
+          setError(b.notFound);
+          return;
+        }
+        setOpts(optionsOf(rec));
+        setSaved({ opts: optionsOf(rec), ids: rec.mosaicIds, at: rec.updatedAt });
+      })
+      .catch((e) => {
+        if (!live) return;
+        setBook(null);
+        setError(e instanceof Error ? e.message : String(e));
+      });
+    return () => {
+      live = false;
+    };
+  }, [id, b.notFound]);
+
+  // A new book remembers its options for next time; a saved book keeps them in the book.
+  useEffect(() => {
+    if (id) return;
     try {
       localStorage.setItem('mosaica.book', JSON.stringify(opts));
     } catch {
       /* ignore */
     }
-  }, [opts]);
+  }, [id, opts]);
 
-  // Initial order: oldest first (a book reads chronologically); honour ?ids= from the gallery.
+  // Initial order: a saved book's own order, then the other mosaics oldest first (a book reads chronologically).
+  // A new book honours ?ids= from the gallery.
   useEffect(() => {
     if (loading || order) return;
-    const ids = mosaics
+    const all = mosaics
       .slice()
       .sort((a, b) => a.createdAt - b.createdAt)
       .map((m) => m.id);
-    setOrder(ids);
+    if (book) {
+      const inBook = book.mosaicIds.filter((mid) => all.includes(mid));
+      setOrder([...inBook, ...all.filter((mid) => !inBook.includes(mid))]);
+      setSelected(new Set(inBook));
+      return;
+    }
+    setOrder(all);
     const wanted = query.get('ids');
-    setSelected(new Set(wanted ? wanted.split(',').filter((id) => ids.includes(id)) : ids));
-  }, [loading, mosaics, order, query]);
+    setSelected(new Set(wanted ? wanted.split(',').filter((mid) => all.includes(mid)) : all));
+  }, [loading, mosaics, order, query, book]);
 
   const byId = useMemo(() => new Map(mosaics.map((m) => [m.id, m])), [mosaics]);
   const chosen: MosaicRecord[] = useMemo(
     () => (order ?? []).filter((id) => selected?.has(id)).map((id) => byId.get(id)!).filter(Boolean),
     [order, selected, byId],
   );
+
+  const chosenIds = useMemo(() => chosen.map((c) => c.id), [chosen]);
+  // Mosaics deleted since the last save drop out of the book without counting as a change.
+  const dirty = !saved || snapshot(saved.opts, saved.ids.filter((mid) => byId.has(mid))) !== snapshot(opts, chosenIds);
+
+  const save = useCallback(async () => {
+    if (loading || saving || (id && !book)) return;
+    setSaving(true);
+    try {
+      const now = Date.now();
+      const rec: BookRecord = { ...opts, id: book?.id ?? newId(), mosaicIds: chosenIds, createdAt: book?.createdAt ?? now, updatedAt: now };
+      await putBook(rec);
+      setBook(rec);
+      setSaved({ opts, ids: chosenIds, at: now });
+      setError(null);
+      if (!id) navigate(`/book/${rec.id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  }, [loading, saving, opts, book, chosenIds, id]);
+
+  const remove = async () => {
+    if (!book || !window.confirm(b.confirmDelete(book.title || b.defaultTitle))) return;
+    await deleteBook(book.id);
+    navigate('/');
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void save();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [save]);
+
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (book && dirty) e.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [book, dirty]);
 
   const set = <K extends keyof BookOptions>(k: K, v: BookOptions[K]) => setOpts((o) => ({ ...o, [k]: v }));
   const move = (id: string, dir: -1 | 1) => {
@@ -273,6 +369,24 @@ export function BookView({ query }: { query: URLSearchParams }) {
           </div>
         </div>
         <div className="print-panel-foot">
+          <div className="book-save-row">
+            <button className="btn" onClick={() => void save()} disabled={loading || saving || !!(id && !book)} title={b.saveTitle}>
+              <IconSave size={17} /> {b.save}
+            </button>
+            <span className={`save-state ${saving ? 'saving' : dirty ? 'dirty' : 'saved'}`} role="status">
+              {saving ? t.editor.saving : !saved ? b.notSaved : dirty ? b.unsaved : b.saved(new Date(saved.at).toLocaleTimeString(t.locale, { hour: '2-digit', minute: '2-digit' }))}
+            </span>
+            {book && (
+              <button className="btn ghost icon-only" onClick={() => void remove()} aria-label={b.deleteBook} title={b.deleteBook}>
+                <IconTrash size={17} />
+              </button>
+            )}
+          </div>
+          {error && (
+            <div className="alert" role="alert">
+              {error}
+            </div>
+          )}
           <button className="btn primary large block" onClick={() => window.print()} disabled={chosen.length === 0}>
             <IconPrinter /> {totalPages ? b.printPages(totalPages) : b.printBook}
           </button>

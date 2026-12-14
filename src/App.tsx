@@ -26,7 +26,7 @@ export function App() {
     page = <PrintView id={second} />;
     printMode = true;
   } else if (first === 'book') {
-    page = <BookView query={route.query} />;
+    page = <BookView key={second ?? 'new'} id={second ?? null} query={route.query} />;
     printMode = true;
   } else {
     page = (

@@ -2,7 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, use
 import type { ModeId, MosaicRecord, MosaicSettings } from '../types';
 import { useHistory } from '../hooks';
 import type { History } from '../lib/history';
-import { getMosaic, newId, putMosaic } from '../lib/db';
+import { duplicateMosaic, getMosaic, newId, putMosaic } from '../lib/db';
 import { applyEdits, editCount, type CellEdits } from '../lib/edits';
 import { CROP_RATIOS, currentBox, dragRatio, largestBox, ratioValue, reconcile, withRatio, type CropRatio } from '../lib/crop';
 import { createCropRenderer, cropRect, loadImageElement, prepareSourceBlob, rasterize, renderTransformed, type SourceRaster } from '../lib/image';
@@ -17,6 +17,7 @@ import { href, navigate } from '../router';
 import { Logo } from './Header';
 import {
   IconChevronDown,
+  IconCopy,
   IconCrop,
   IconEye,
   IconFlipH,
@@ -415,6 +416,19 @@ export function Editor({ id }: { id: string | null }) {
     if (recId) navigate(`/print/${recId}`);
   };
 
+  // Saves the current state, then opens a copy of it.
+  const duplicate = async () => {
+    const recId = dirty || !id ? await save() : id;
+    const rec = recId ? await getMosaic(recId) : undefined;
+    if (!rec) return;
+    try {
+      const copy = await duplicateMosaic(rec, t.gallery.copyTitle(rec.title || t.untitled));
+      navigate(`/edit/${copy.id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   if (loading) return <div className="page narrow muted">{e_.loading}</div>;
 
   const crop = photo ? cropRect(photo.raster, settings.gridWidth, settings.gridHeight, settings) : null;
@@ -514,6 +528,9 @@ export function Editor({ id }: { id: string | null }) {
           <button className="btn" onClick={() => void save()} disabled={!source || saving} title={e_.saveTitle}>
             <IconSave size={17} />
             <span>{e_.save}</span>
+          </button>
+          <button className="btn icon-only" onClick={() => void duplicate()} disabled={!source || saving || !id} aria-label={e_.duplicate} title={e_.duplicateTitle}>
+            <IconCopy size={17} />
           </button>
           <button className="btn primary" onClick={() => void print()} disabled={!source || saving}>
             <IconPrinter size={17} />

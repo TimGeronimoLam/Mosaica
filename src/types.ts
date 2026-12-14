@@ -313,3 +313,19 @@ export interface MosaicRecord {
 
 export type PaperSize = 'A4' | 'Letter';
 export type Orientation = 'portrait' | 'landscape';
+
+/** A saved printed book: its options and the mosaics it holds, in print order. */
+export interface BookRecord {
+  id: string;
+  title: string;
+  subtitle: string;
+  paper: PaperSize;
+  includeSolutions: boolean;
+  includeHowTo: boolean;
+  includeContents: boolean;
+  showRules: boolean;
+  /** Ids of the mosaics in the book, in print order. Ids of deleted mosaics are skipped when printing. */
+  mosaicIds: string[];
+  createdAt: number;
+  updatedAt: number;
+}

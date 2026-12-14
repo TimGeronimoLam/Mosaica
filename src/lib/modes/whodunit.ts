@@ -232,7 +232,9 @@ const UNKNOWN = 99;
 
 /**
  * How many ways everyone can be placed so that all clues hold, counted up to
- * `limit`. Returns a large number when the search runs out of budget, so an
+ * `limit`. Only the statements and the row/column rule count: the victim being
+ * with exactly one other person is how the culprit is named, and a player may
+ * not read it as a constraint on where people stood. Returns a large number when the search runs out of budget, so an
  * unfinished check never passes for "exactly one".
  */
 export function countPlacements(
@@ -273,7 +275,7 @@ export function countPlacements(
   const rowUsed = new Array<boolean>(n).fill(false);
   const colUsed = new Array<boolean>(n).fill(false);
   const inRoom = new Array<number>(Math.max(...p.rooms) + 1).fill(0);
-  /** Rooms that may not take anyone else: someone alone is in them, or the victim and one other. */
+  /** Rooms that may not take anyone else: someone alone is in them. */
   const sealed = new Array<number>(inRoom.length).fill(0);
   let found = 0;
   let nodes = 0;
@@ -293,8 +295,7 @@ export function countPlacements(
 
   const search = (k: number): void => {
     if (k === people) {
-      // The victim was with exactly one other person.
-      if (inRoom[board.rooms[at[0]]] === 2) found++;
+      found++;
       return;
     }
     const who = order[k];
@@ -306,12 +307,10 @@ export function countPlacements(
       const room = board.rooms[cell];
       if (sealed[room]) continue;
       if (alone[who] && inRoom[room] > 0) continue;
-      if (who === 0 && inRoom[room] > 1) continue;
       if (!pairOk(who, cell)) continue;
       nodes++;
-      // Once the victim has company, or someone must be alone, the room is closed to others.
-      const victimHere = at[0] >= 0 && board.rooms[at[0]] === room;
-      const seals = alone[who] || (who === 0 && inRoom[room] === 1) || victimHere;
+      // Someone who was alone closes the room to everyone else.
+      const seals = alone[who];
       at[who] = cell;
       rowUsed[y] = colUsed[x] = true;
       inRoom[room]++;

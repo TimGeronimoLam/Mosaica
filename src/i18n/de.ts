@@ -106,6 +106,7 @@ export const de: Messages = {
     decode: 'Dieses Bild konnte nicht gelesen werden.',
     dbOpen: 'Die Mosaik-Datenbank konnte nicht geöffnet werden.',
     dbRequest: 'Die Datenbankanfrage ist fehlgeschlagen.',
+    dbBlocked: 'Mosaica ist in einem anderen Tab mit einer älteren Version geöffnet. Schließ den Tab oder lade ihn neu, dann lade diesen neu.',
     notExport: 'Diese Datei ist kein Mosaica-Export.',
     lineartResult: 'Das Strichzeichnungs-Modell hat ein unerwartetes Ergebnis geliefert.',
     notImage: 'Bitte wähle eine Bilddatei (PNG, JPEG, WebP, GIF…).',
@@ -140,6 +141,9 @@ export const de: Messages = {
     duplicate: 'Duplizieren',
     exportJson: 'Als JSON exportieren',
     delete: 'Löschen',
+    books: 'Meine Bücher',
+    booksLead: 'Gespeicherte Bücher, bereit zum erneuten Drucken.',
+    newBook: 'Neues Buch',
   },
 
   print: {
@@ -199,6 +203,15 @@ export const de: Messages = {
     builtFrom: 'Dein Buch entsteht aus den Mosaiken in deiner Galerie.',
     makeMosaic: 'Mosaik erstellen',
     pickOne: 'Wähle mindestens ein Mosaik, um die Seiten deines Buchs zu sehen.',
+    loading: 'Buch wird geladen…',
+    notFound: 'Dieses Buch gibt es nicht mehr.',
+    save: 'Buch speichern',
+    saveTitle: 'Buch speichern (Strg+S)',
+    saved: (time) => `Gespeichert ${time}`,
+    unsaved: 'Ungespeicherte Änderungen',
+    notSaved: 'Noch nicht gespeichert',
+    deleteBook: 'Buch löschen',
+    confirmDelete: (title) => `Das Buch „${title}“ löschen? Seine Mosaike bleiben in deiner Galerie.`,
   },
 
   editor: {
@@ -218,6 +231,8 @@ export const de: Messages = {
     preview: 'Vorschau',
     save: 'Speichern',
     saveTitle: 'Speichern (Strg+S)',
+    duplicate: 'Duplizieren',
+    duplicateTitle: 'Speichern und eine Kopie zum Bearbeiten anlegen',
     print: 'Drucken…',
     settings: 'Mosaik-Einstellungen',
 

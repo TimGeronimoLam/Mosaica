@@ -2,14 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { MosaicRecord, WhodunitDifficulty, WhodunitPerson } from '../types';
 import { useHistory } from '../hooks';
 import type { History } from '../lib/history';
-import { getMosaic, newId, putMosaic } from '../lib/db';
+import { duplicateMosaic, getMosaic, newId, putMosaic } from '../lib/db';
 import { loadImageElement } from '../lib/image';
 import { defaultSettings, editorPath } from '../lib/modes';
 import { WHODUNIT_MAX, WHODUNIT_MIN, generateWhodunit, personLabels, whodunitGrid, withPeople } from '../lib/modes/whodunit';
 import { randomSeed } from '../lib/rng';
 import { renderThumbnail } from '../lib/thumbnail';
 import { href, navigate } from '../router';
-import { IconChevronDown, IconEye, IconInfo, IconMinus, IconPlus, IconPrinter, IconRedo, IconSave, IconShuffle, IconSliders, IconUndo, IconUpload, IconX, ModeChip } from './Icons';
+import { IconChevronDown, IconCopy, IconEye, IconInfo, IconMinus, IconPlus, IconPrinter, IconRedo, IconSave, IconShuffle, IconSliders, IconUndo, IconUpload, IconX, ModeChip } from './Icons';
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
 import { Segmented, Slider } from './ui';
 import { tr, useT } from '../i18n';
@@ -258,6 +258,19 @@ export function WhodunitEditor({ id }: { id: string | null }) {
     if (recId) navigate(`/print/${recId}`);
   };
 
+  // Saves the current state, then opens a copy of it.
+  const duplicate = async () => {
+    const recId = dirty || !id ? await save() : id;
+    const rec = recId ? await getMosaic(recId) : undefined;
+    if (!rec) return;
+    try {
+      const copy = await duplicateMosaic(rec, t.gallery.copyTitle(rec.title || t.untitled));
+      navigate(`/whodunit/${copy.id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   if (loading) return <div className="page narrow muted">{w.loading}</div>;
 
   const zoomOut = ZOOM_STEPS.filter((z) => z < zoom).pop();
@@ -322,6 +335,9 @@ export function WhodunitEditor({ id }: { id: string | null }) {
           <button className="btn" onClick={() => void save()} disabled={saving} title={e_.saveTitle}>
             <IconSave size={17} />
             <span>{e_.save}</span>
+          </button>
+          <button className="btn icon-only" onClick={() => void duplicate()} disabled={saving || !id} aria-label={e_.duplicate} title={e_.duplicateTitle}>
+            <IconCopy size={17} />
           </button>
           <button className="btn primary" onClick={() => void print()} disabled={saving}>
             <IconPrinter size={17} />

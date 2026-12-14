@@ -37,6 +37,8 @@ export function GridLines({
   thin = 0.25,
   thick = 0.9,
   color = '#222',
+  inner = true,
+  border = true,
 }: {
   x: number;
   y: number;
@@ -47,6 +49,10 @@ export function GridLines({
   thin?: number;
   thick?: number;
   color?: string;
+  /** Lines between cells (thin and bold). */
+  inner?: boolean;
+  /** The outline around the grid. */
+  border?: boolean;
 }) {
   const thinPath: string[] = [];
   const thickPath: string[] = [];
@@ -54,16 +60,54 @@ export function GridLines({
   const h = rows * cell;
   for (let i = 0; i <= cols; i++) {
     const px = x + i * cell;
-    (i === 0 || i === cols || (bold > 0 && i % bold === 0) ? thickPath : thinPath).push(`M${px} ${y}v${h}`);
+    const edge = i === 0 || i === cols;
+    if (edge ? border : inner) (edge || (bold > 0 && i % bold === 0) ? thickPath : thinPath).push(`M${px} ${y}v${h}`);
   }
   for (let j = 0; j <= rows; j++) {
     const py = y + j * cell;
-    (j === 0 || j === rows || (bold > 0 && j % bold === 0) ? thickPath : thinPath).push(`M${x} ${py}h${w}`);
+    const edge = j === 0 || j === rows;
+    if (edge ? border : inner) (edge || (bold > 0 && j % bold === 0) ? thickPath : thinPath).push(`M${x} ${py}h${w}`);
   }
   return (
     <g fill="none" stroke={color} strokeLinecap="square">
       <path d={thinPath.join('')} strokeWidth={thin} />
       <path d={thickPath.join('')} strokeWidth={thick} />
+    </g>
+  );
+}
+
+/** Path for one square. */
+export function squarePath(x: number, y: number, size: number): string {
+  return `M${x} ${y}h${size}v${size}h${-size}z`;
+}
+
+/** Half-width of the strips under shared edges, in grid units (a cell is CELL wide). */
+const SEAM = 1;
+
+/**
+ * Strips of colour across every edge where two filled cells meet, to draw under the cells.
+ * PDF viewers smooth each shape's edges on their own, so two squares that only touch let a
+ * hairline of paper show between them. With a strip underneath, that hairline shows a
+ * neighbour's colour instead. Strips never reach into empty cells.
+ */
+export function SeamUnderlay({ x, y, width, colors, cell = CELL }: { x: number; y: number; width: number; colors: (string | null)[]; cell?: number }) {
+  const byColor = new Map<string, string[]>();
+  const height = Math.ceil(colors.length / width);
+  for (let i = 0; i < colors.length; i++) {
+    const color = colors[i];
+    if (!color) continue;
+    const col = i % width;
+    const row = Math.floor(i / width);
+    const cx = x + col * cell;
+    const cy = y + row * cell;
+    const list = byColor.get(color) ?? [];
+    if (col < width - 1 && colors[i + 1]) list.push(`M${cx + cell - SEAM} ${cy}h${2 * SEAM}v${cell}h${-2 * SEAM}z`);
+    if (row < height - 1 && colors[i + width]) list.push(`M${cx} ${cy + cell - SEAM}h${cell}v${2 * SEAM}h${-cell}z`);
+    byColor.set(color, list);
+  }
+  return (
+    <g>
+      {Array.from(byColor.entries()).map(([color, d]) => (d.length ? <path key={color} d={d.join('')} fill={color} stroke="none" /> : null))}
     </g>
   );
 }
@@ -93,11 +137,13 @@ export function CellFills({
     const cx = x + (i % width) * cell;
     const cy = y + Math.floor(i / width) * cell;
     const list = byColor.get(v) ?? [];
-    list.push(`M${cx} ${cy}h${cell}v${cell}h${-cell}z`);
+    list.push(squarePath(cx, cy, cell));
     byColor.set(v, list);
   }
+  const colors = cells.map((v) => (blank && v === 0 ? null : (palette[v] ?? '#000')));
   return (
     <g>
+      <SeamUnderlay x={x} y={y} width={width} colors={colors} cell={cell} />
       {Array.from(byColor.entries()).map(([v, d]) => (
         <path key={v} d={d.join('')} fill={palette[v] ?? '#000'} stroke="none" />
       ))}

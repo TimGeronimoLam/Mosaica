@@ -109,6 +109,7 @@ export const en = {
     decode: 'Could not decode this image.',
     dbOpen: 'Could not open the mosaic database.',
     dbRequest: 'Database request failed.',
+    dbBlocked: 'Mosaica is open in another tab with an older version. Close or reload that tab, then reload this one.',
     notExport: 'This file is not a Mosaica export.',
     lineartResult: 'The line-art model gave an unexpected result.',
     notImage: 'Please choose an image file (PNG, JPEG, WebP, GIF…).',
@@ -143,6 +144,9 @@ export const en = {
     duplicate: 'Duplicate',
     exportJson: 'Export as JSON',
     delete: 'Delete',
+    books: 'My books',
+    booksLead: 'Saved books, ready to print again.',
+    newBook: 'New book',
   },
 
   print: {
@@ -202,6 +206,15 @@ export const en = {
     builtFrom: 'Your book is built from the mosaics in your gallery.',
     makeMosaic: 'Make a mosaic',
     pickOne: 'Pick at least one mosaic to see the pages of your book.',
+    loading: 'Loading book…',
+    notFound: 'This book no longer exists.',
+    save: 'Save book',
+    saveTitle: 'Save book (Ctrl+S)',
+    saved: (time: string) => `Saved ${time}`,
+    unsaved: 'Unsaved changes',
+    notSaved: 'Not saved yet',
+    deleteBook: 'Delete book',
+    confirmDelete: (title: string) => `Delete the book "${title}"? Its mosaics stay in your gallery.`,
   },
 
   editor: {
@@ -221,6 +234,8 @@ export const en = {
     preview: 'Preview',
     save: 'Save',
     saveTitle: 'Save (Ctrl+S)',
+    duplicate: 'Duplicate',
+    duplicateTitle: 'Save and make a copy to edit',
     print: 'Print…',
     settings: 'Mosaic settings',
 

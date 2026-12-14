@@ -1942,6 +1942,56 @@ input[type='range']:focus-visible::-moz-range-thumb {
   border-top: 1px solid var(--line);
 }
 
+.book-save-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.book-save-row .icon-only {
+  margin-left: auto;
+}
+
+.print-panel-foot .alert {
+  margin-bottom: 12px;
+}
+
+.books-section {
+  margin-top: 44px;
+}
+
+.books-section .page-head {
+  margin-bottom: 20px;
+}
+
+.books-section h2 {
+  font-size: 1.4rem;
+  margin: 0 0 6px;
+}
+
+.book-cover-thumb {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.book-cover-thumb img {
+  min-width: 0;
+  min-height: 0;
+}
+
+.book-cover-thumb[data-n='0'],
+.book-cover-thumb[data-n='1'] {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+.book-cover-thumb[data-n='2'] {
+  grid-template-rows: 1fr;
+}
+
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -2167,8 +2217,9 @@ input[type='range']:focus-visible::-moz-range-thumb {
 }
 
 .sheet-head {
-  height: var(--head-h);
-  overflow: hidden;
+  /* Grows when the rules run long (whodunit); the body below takes what is left. */
+  min-height: var(--head-h);
+  flex: none;
 }
 
 .sheet-title-row {
@@ -2234,7 +2285,8 @@ input[type='range']:focus-visible::-moz-range-thumb {
 }
 
 .sheet-body {
-  height: calc(var(--ph) - 2 * var(--pm) - var(--head-h) - var(--foot-h));
+  flex: 1 1 0;
+  min-height: 0;
   padding-top: 2mm;
 }
 
@@ -2246,6 +2298,7 @@ input[type='range']:focus-visible::-moz-range-thumb {
 
 .sheet-foot {
   height: var(--foot-h);
+  flex: none;
   display: flex;
   justify-content: space-between;
   align-items: flex-end;

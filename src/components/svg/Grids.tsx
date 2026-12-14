@@ -1,7 +1,7 @@
 import type { ColorByCodePuzzle, FillAPixPuzzle, LogipixPuzzle, MysteryPuzzle, NonogramPuzzle } from '../../types';
 import { contrastText, darken, hexLuminance } from '../../lib/color';
 import { MYSTERY_POLYGONS } from '../../lib/pixelize';
-import { CELL, CellFills, CellText, GridLines, SvgFrame, legendLayout } from './common';
+import { CELL, CellFills, CellText, GridLines, SeamUnderlay, SvgFrame, legendLayout, squarePath } from './common';
 
 const PAD = 4;
 
@@ -49,8 +49,14 @@ export function NonogramSvg({ puzzle, solution, marks = [] }: { puzzle: Nonogram
           k % 2 === 1 ? <rect key={`cb${k}`} x={left + k * 5 * CELL} y={PAD} width={Math.min(5, width - k * 5) * CELL} height={top - PAD} /> : null,
         )}
       </g>
-      {solution && <CellFills x={left} y={top} width={width} cells={puzzle.cells} palette={palette} blank />}
-      <GridLines x={left} y={top} cols={width} rows={height} />
+      {solution && (
+        <>
+          {/* Colours sit on top of the grid so each square is filled edge to edge. */}
+          <GridLines x={left} y={top} cols={width} rows={height} border={false} />
+          <CellFills x={left} y={top} width={width} cells={puzzle.cells} palette={palette} blank />
+        </>
+      )}
+      <GridLines x={left} y={top} cols={width} rows={height} inner={!solution} />
       {marks.length > 0 && (
         <g fill="none" stroke="#d6362a" strokeWidth={0.9}>
           {marks.map((i) => (
@@ -111,11 +117,14 @@ export function ColorByCodeSvg({ puzzle, solution }: { puzzle: ColorByCodePuzzle
         })}
       </g>
       {solution ? (
-        <CellFills x={PAD} y={top} width={width} cells={cells} palette={palette} blank={blank} />
+        <>
+          <GridLines x={PAD} y={top} cols={width} rows={height} bold={0} thin={0.15} color="#999" border={false} />
+          <CellFills x={PAD} y={top} width={width} cells={cells} palette={palette} blank={blank} />
+        </>
       ) : (
         <CellText x={PAD} y={top} width={width} labels={labels} fontSize={fontSize} />
       )}
-      <GridLines x={PAD} y={top} cols={width} rows={height} bold={solution ? 0 : 5} thin={solution ? 0.15 : 0.25} color={solution ? '#999' : '#222'} />
+      <GridLines x={PAD} y={top} cols={width} rows={height} bold={solution ? 0 : 5} thin={0.25} color={solution ? '#999' : '#222'} inner={!solution} />
     </SvgFrame>
   );
 }
@@ -184,7 +193,10 @@ export function FillAPixSvg({ puzzle, solution }: { puzzle: FillAPixPuzzle; solu
     <SvgFrame width={W} height={H}>
       <rect x={0} y={0} width={W} height={H} fill="#fff" />
       {solution ? (
-        <CellFills x={PAD} y={PAD} width={width} cells={puzzle.solution} palette={['#fff', '#222']} blank />
+        <>
+          <GridLines x={PAD} y={PAD} cols={width} rows={height} border={false} />
+          <CellFills x={PAD} y={PAD} width={width} cells={puzzle.solution} palette={['#fff', '#222']} blank />
+        </>
       ) : (
         <g>
           {givens.map((g) => {
@@ -204,7 +216,7 @@ export function FillAPixSvg({ puzzle, solution }: { puzzle: FillAPixPuzzle; solu
         <CellText x={PAD} y={PAD} width={width} labels={labels.map((l, i) => (givenSet.has(i) && !puzzle.solution[i] ? null : l))} fontSize={5.4} />
       )}
       {solution && <CellText x={PAD} y={PAD} width={width} labels={labels.map((l, i) => (l && puzzle.solution[i] ? l : null))} fontSize={5} color="#fff" />}
-      <GridLines x={PAD} y={PAD} cols={width} rows={height} />
+      <GridLines x={PAD} y={PAD} cols={width} rows={height} inner={!solution} />
     </SvgFrame>
   );
 }
@@ -217,15 +229,19 @@ export function LogipixSvg({ puzzle, solution }: { puzzle: LogipixPuzzle; soluti
   const H = PAD * 2 + height * CELL;
   const centre = (c: number): [number, number] => [PAD + (c % width) * CELL + CELL / 2, PAD + Math.floor(c / width) * CELL + CELL / 2];
   const colorOf = (p: { color: number }) => (color ? palette[p.color] ?? '#000' : '#222');
+  const cellColors: (string | null)[] = new Array(width * height).fill(null);
+  if (solution) for (const p of paths) for (const c of p.cells) cellColors[c] = colorOf(p);
 
   return (
     <SvgFrame width={W} height={H}>
       <rect x={0} y={0} width={W} height={H} fill="#fff" />
+      {solution && <GridLines x={PAD} y={PAD} cols={width} rows={height} bold={0} thin={0.15} color="#999" border={false} />}
+      {solution && <SeamUnderlay x={PAD} y={PAD} width={width} colors={cellColors} />}
       {solution && (
         <g>
           {paths.map((p, i) => {
             const fill = colorOf(p);
-            const d = p.cells.map((c) => `M${PAD + (c % width) * CELL} ${PAD + Math.floor(c / width) * CELL}h${CELL}v${CELL}h${-CELL}z`).join('');
+            const d = p.cells.map((c) => squarePath(PAD + (c % width) * CELL, PAD + Math.floor(c / width) * CELL, CELL)).join('');
             const line = p.cells.map((c, k) => `${k === 0 ? 'M' : 'L'}${centre(c)[0]} ${centre(c)[1]}`).join('');
             const stroke = hexLuminance(fill) > 0.5 ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.6)';
             return (
@@ -241,7 +257,7 @@ export function LogipixSvg({ puzzle, solution }: { puzzle: LogipixPuzzle; soluti
           })}
         </g>
       )}
-      <GridLines x={PAD} y={PAD} cols={width} rows={height} bold={solution ? 0 : 5} thin={solution ? 0.15 : 0.25} color={solution ? '#999' : '#222'} />
+      <GridLines x={PAD} y={PAD} cols={width} rows={height} bold={solution ? 0 : 5} thin={0.25} color={solution ? '#999' : '#222'} inner={!solution} />
       {!solution && (
         <g textAnchor="middle" dominantBaseline="central" fontWeight={500}>
           {paths.map((p, i) => {
