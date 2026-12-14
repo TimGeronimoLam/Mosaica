@@ -150,8 +150,11 @@ export class FillAPixSolver {
 export interface FillAPixOptions {
   difficulty: Difficulty;
   seed: number;
-  /** Milliseconds to spend removing redundant clues. */
-  pruneBudgetMs?: number;
+  /**
+   * How much work to spend removing redundant clues, in cells re-solved.
+   * Counted in work rather than time, so a seed gives the same puzzle on every device.
+   */
+  pruneWork?: number;
 }
 
 export function generateFillAPix(grid: PixelGrid, opts: FillAPixOptions): FillAPixPuzzle {
@@ -221,12 +224,10 @@ export function generateFillAPix(grid: PixelGrid, opts: FillAPixOptions): FillAP
   const givens: number[] = [];
   for (let i = 0; i < n; i++) if (solver.state[i] === UNKNOWN) givens.push(i);
 
-  // Pruning: drop clues that are not needed, within a time budget.
-  const budget = opts.pruneBudgetMs ?? 250;
-  const start = now();
-  const order = rng.shuffle(Array.from({ length: n }, (_, i) => i).filter((i) => clued[i]));
+  // Pruning: drop clues that are not needed, within a work budget.
+  const checks = Math.max(40, Math.floor((opts.pruneWork ?? 80_000) / n));
+  const order = rng.shuffle(Array.from({ length: n }, (_, i) => i).filter((i) => clued[i])).slice(0, checks);
   for (const c of order) {
-    if (now() - start > budget) break;
     clued[c] = 0;
     if (!solvable(w, h, counts, nb, pairRule, clued, givens, solution)) clued[c] = 1;
   }
@@ -263,8 +264,4 @@ export function solveFillAPix(p: FillAPixPuzzle, pairRule = true): number[] | nu
   for (let i = 0; i < p.clues.length; i++) if (p.clues[i] >= 0) s.addClue(i);
   if (!s.solved()) return null;
   return Array.from(s.state, (v) => (v === FILLED ? 1 : 0));
-}
-
-function now(): number {
-  return typeof performance !== 'undefined' ? performance.now() : Date.now();
 }
