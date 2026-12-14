@@ -45,7 +45,7 @@ All six steps are done, each in its own commits on `claude/mosaica-polish`:
 
 | Step | Result |
 | --- | --- |
-| One answer | Nonograms get hint cells (on by default, *Guarantee one answer*); a 30×30 photo typically needs 0–5. Logipix is solved by logic before it is shown. Brute-force tests cover small nonograms, Fill-a-Pix and Logipix, and a sweep of 144 whodunit cases found one answer in every one. The editor says *Solvable by logic* or *One answer*. |
+| One answer | Nonograms get hint cells (on by default, *Guarantee one answer*); in testing, a 30×30 drawing needed none and a 30×30 noise picture needed 2, while 80×80 pure noise (the worst case) needs about 600. Logipix is solved by logic before it is shown. Brute-force tests cover small nonograms, Fill-a-Pix and Logipix, and a sweep of 144 whodunit cases found one answer in every one. The editor says *Solvable by logic* or *One answer*. |
 | Simpler editor | Each sidebar step shows its main controls; the rest sit under *More options* or *Fine-tune by hand*. The phone editor page is about a third shorter. |
 | Logo | The M nonogram is used for the header, favicon, app icons and book footer. |
 | Play | Mouse and touch, drag along a line, mark empty, undo/redo, pinch zoom, two-finger pan, mistake check, saved progress, sticky clues on big boards. |
