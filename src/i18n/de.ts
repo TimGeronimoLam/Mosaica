@@ -28,13 +28,13 @@ export const de: Messages = {
       name: 'Nonogramm',
       tagline: 'Eine Farbe. Hinweise für Zeilen und Spalten.',
       rules:
-        'Die Zahlen geben der Reihe nach die Längen der Blöcke gefüllter Kästchen in dieser Zeile oder Spalte an. Zwischen zwei Blöcken bleibt mindestens ein Kästchen leer. Fülle die richtigen Kästchen aus und das Bild erscheint.',
+        'Die Zahlen geben der Reihe nach die Längen der Blöcke gefüllter Kästchen in dieser Zeile oder Spalte an. Zwischen zwei Blöcken bleibt mindestens ein Kästchen leer. Fülle die richtigen Kästchen aus und das Bild erscheint. Schon ausgefüllte Kästchen sind Tipps, ein Punkt markiert ein Kästchen, das leer bleibt.',
     },
     colorNonogram: {
       name: 'Farb-Nonogramm',
       tagline: 'Mehrere Farben. Jeder Hinweis trägt seine Farbe.',
       rules:
-        'Jeder Hinweis gibt der Reihe nach Länge und Farbe eines Blocks in dieser Zeile oder Spalte an. Blöcke verschiedener Farben dürfen aneinanderstoßen; zwischen Blöcken gleicher Farbe bleibt mindestens ein Kästchen leer.',
+        'Jeder Hinweis gibt der Reihe nach Länge und Farbe eines Blocks in dieser Zeile oder Spalte an. Blöcke verschiedener Farben dürfen aneinanderstoßen; zwischen Blöcken gleicher Farbe bleibt mindestens ein Kästchen leer. Schon gefärbte Kästchen sind Tipps, ein Punkt markiert ein Kästchen, das leer bleibt.',
     },
     colorByCode: {
       name: 'Malen nach Zahlen',
@@ -87,6 +87,7 @@ export const de: Messages = {
     paths: (w, h, n) => `${w} × ${h} · ${n} ${plural(n, 'Weg', 'Wege')}`,
     codes: (w, h, n) => `${w} × ${h} · ${n} ${plural(n, 'Farbe', 'Farben')}`,
     whodunit: (n, suspects) => `${n} × ${n} · ${suspects} Verdächtige`,
+    hints: (w, h, n) => `${w} × ${h} · ${n} ${plural(n, 'Tippkästchen', 'Tippkästchen')}`,
   },
 
   cropRatios: {
@@ -363,7 +364,10 @@ export const de: Messages = {
     resetZoom: 'Zoom zurücksetzen',
     howToPlay: 'Spielregeln',
     ambiguous:
-      'Die umrandeten Kästchen lassen sich verschieben, ohne dass sich ein einziger Hinweis ändert, das Rätsel hat also mehr als eine Lösung. Bearbeite sie unter „Pixel“ nach oder verändere Schwelle oder Zuschnitt ein wenig.',
+      'Die umrandeten Kästchen lassen sich verschieben, ohne dass sich ein einziger Hinweis ändert, das Rätsel hat also mehr als eine Lösung.',
+    addHints: 'Tippkästchen hinzufügen',
+    uniqueHints: 'Eindeutige Lösung garantieren',
+    uniqueHintsHint: 'Wo man mit Logik über Zeilen und Spalten nicht weiterkäme, werden einige Kästchen schon gelöst gedruckt. So hat jedes Rätsel genau eine Lösung und man muss nie raten.',
     startTitle: 'Beginne mit einem Bild',
     startLead: 'Mosaica macht aus einem Foto, einer Zeichnung oder einem Logo Pixelkunst und daraus ein Rätsel zum Ausdrucken.',
     startTip: 'Am besten eignen sich Gesichter, Tiere, einfache Logos und kontrastreiche Bilder. Du kannst danach zuschneiden, drehen, den Hintergrund entfernen und das Ergebnis nachbearbeiten.',

@@ -9,6 +9,8 @@ const PAD = 4;
 
 export function NonogramSvg({ puzzle, solution, marks = [] }: { puzzle: NonogramPuzzle; solution: boolean; marks?: number[] }) {
   const { width, height, rows, cols, color, palette } = puzzle;
+  const givens = puzzle.givens ?? [];
+  const hintCells = givens.length ? givensOnly(puzzle.cells, givens) : [];
   const slot = 8;
   const maxRow = Math.max(1, ...rows.map((r) => r.length));
   const maxCol = Math.max(1, ...cols.map((c) => c.length));
@@ -56,6 +58,18 @@ export function NonogramSvg({ puzzle, solution, marks = [] }: { puzzle: Nonogram
           <CellFills x={left} y={top} width={width} cells={puzzle.cells} palette={palette} blank />
         </>
       )}
+      {!solution && givens.length > 0 && (
+        <>
+          <CellFills x={left} y={top} width={width} cells={hintCells} palette={palette} blank />
+          <g fill="#555">
+            {givens
+              .filter((i) => puzzle.cells[i] === 0)
+              .map((i) => (
+                <circle key={i} cx={left + (i % width) * CELL + CELL / 2} cy={top + Math.floor(i / width) * CELL + CELL / 2} r={1.1} />
+              ))}
+          </g>
+        </>
+      )}
       <GridLines x={left} y={top} cols={width} rows={height} inner={!solution} />
       {marks.length > 0 && (
         <g fill="none" stroke="#d6362a" strokeWidth={0.9}>
@@ -82,6 +96,13 @@ export function NonogramSvg({ puzzle, solution, marks = [] }: { puzzle: Nonogram
       </g>
     </SvgFrame>
   );
+}
+
+/** The picture with everything but the given cells blanked. */
+function givensOnly(cells: number[], givens: number[]): number[] {
+  const out = new Array<number>(cells.length).fill(0);
+  for (const i of givens) out[i] = cells[i];
+  return out;
 }
 
 /* ---------------- Colour by code ---------------- */

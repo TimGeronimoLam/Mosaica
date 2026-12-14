@@ -43,6 +43,8 @@ export function puzzleSummary(p: Puzzle, t: Messages): string {
       return s.whodunit(p.width, p.people.length - 1);
     case 'colorByCode':
       return s.codes(p.width, p.height, p.legend.length);
+    case 'nonogram':
+      return p.givens?.length ? s.hints(p.width, p.height, p.givens.length) : s.size(p.width, p.height);
     default:
       return s.size(p.width, p.height);
   }

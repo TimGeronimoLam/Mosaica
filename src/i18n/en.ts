@@ -31,13 +31,13 @@ export const en = {
       name: 'Nonogram',
       tagline: 'One colour. Row and column clues.',
       rules:
-        'The numbers tell you the lengths of the runs of filled cells in that row or column, in order. Runs are separated by at least one empty cell. Fill the right cells to reveal the picture.',
+        'The numbers tell you the lengths of the runs of filled cells in that row or column, in order. Runs are separated by at least one empty cell. Fill the right cells to reveal the picture. Cells already shaded are hints, and a dot marks a cell that stays empty.',
     },
     colorNonogram: {
       name: 'Colour nonogram',
       tagline: 'Several colours. Clues carry their colour.',
       rules:
-        'Each clue gives the length and colour of a run of cells in that row or column, in order. Runs of different colours may touch; runs of the same colour are separated by at least one empty cell.',
+        'Each clue gives the length and colour of a run of cells in that row or column, in order. Runs of different colours may touch; runs of the same colour are separated by at least one empty cell. Cells already coloured are hints, and a dot marks a cell that stays empty.',
     },
     colorByCode: {
       name: 'Colour by code',
@@ -90,6 +90,7 @@ export const en = {
     paths: (w: number, h: number, n: number) => `${w} × ${h} · ${n} ${plural(n, 'path', 'paths')}`,
     codes: (w: number, h: number, n: number) => `${w} × ${h} · ${n} ${plural(n, 'code', 'codes')}`,
     whodunit: (n: number, suspects: number) => `${n} × ${n} · ${suspects} suspects`,
+    hints: (w: number, h: number, n: number) => `${w} × ${h} · ${n} ${plural(n, 'hint cell', 'hint cells')}`,
   },
 
   cropRatios: {
@@ -366,7 +367,10 @@ export const en = {
     resetZoom: 'Reset zoom',
     howToPlay: 'How to play',
     ambiguous:
-      'The outlined cells can be shifted without changing a single clue, so the puzzle has more than one answer. Touch them up in Pixels, or nudge the threshold or crop.',
+      'The outlined cells can be shifted without changing a single clue, so the puzzle has more than one answer.',
+    addHints: 'Add hint cells',
+    uniqueHints: 'Guarantee one answer',
+    uniqueHintsHint: 'Where row and column logic would get stuck, a few cells are printed already solved. Every puzzle then has exactly one answer and never needs guessing.',
     startTitle: 'Start with an image',
     startLead: 'Mosaica turns a photo, a drawing or a logo into pixel art, and then into a puzzle you can print.',
     startTip: 'Faces, animals, simple logos and high-contrast pictures work best. You can crop, rotate, remove the background and touch up the result afterwards.',

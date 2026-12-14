@@ -10,6 +10,7 @@ import { generateWhodunit } from './whodunit';
 
 export type SettingKey =
   | 'threshold'
+  | 'hints'
   | 'colors'
   | 'blankLightest'
   | 'dither'
@@ -39,19 +40,19 @@ export const MODES: ModeDef[] = [
   {
     id: 'nonogram',
     kind: () => 'binary',
-    settings: ['threshold', 'dither'],
+    settings: ['threshold', 'dither', 'hints'],
     defaultWidth: 30,
     maxWidth: 80,
-    generate: (g) => generateNonogram(g, false),
+    generate: (g, s) => generateNonogram(g, false, s.uniqueHints),
   },
   {
     id: 'colorNonogram',
     kind: () => 'palette',
-    settings: ['colors', 'dither'],
+    settings: ['colors', 'dither', 'hints'],
     defaultWidth: 25,
     maxWidth: 60,
     force: { blankLightest: true },
-    generate: (g) => generateNonogram(g, true),
+    generate: (g, s) => generateNonogram(g, true, s.uniqueHints),
   },
   {
     id: 'colorByCode',
@@ -164,6 +165,7 @@ export function defaultSettings(mode: ModeId, seed: number): MosaicSettings {
     dotsMaxGap: 4,
     logipixMaxLen: 8,
     logipixColor: false,
+    uniqueHints: true,
     fillapixDifficulty: 'normal',
     mazeTwist: 70,
     whodunitSize: 6,
@@ -210,6 +212,8 @@ export const LEGACY_SETTINGS: Partial<MosaicSettings> = {
 
 /** Settings of a saved mosaic, with anything it predates filled in the way it was made. */
 export function loadSettings(mode: ModeId, saved: MosaicSettings): MosaicSettings {
-  const legacy = saved.converter === undefined ? LEGACY_SETTINGS : {};
+  const legacy: Partial<MosaicSettings> = saved.converter === undefined ? { ...LEGACY_SETTINGS } : {};
+  // Hint cells came later; a mosaic saved before them keeps its clues until the user asks for hints.
+  if (saved.uniqueHints === undefined) legacy.uniqueHints = false;
   return { ...defaultSettings(mode, saved.seed), ...legacy, ...saved };
 }

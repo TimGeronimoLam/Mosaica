@@ -100,6 +100,8 @@ export interface MosaicSettings {
   /** Logipix. */
   logipixMaxLen: number;
   logipixColor: boolean;
+  /** Nonograms: print hint cells where logic would stall, so there is exactly one answer. */
+  uniqueHints: boolean;
   /** Fill-a-Pix. */
   fillapixDifficulty: Difficulty;
   /** Labymage: how twisty the decoy corridors are (0..100). */
@@ -140,6 +142,8 @@ export interface NonogramPuzzle {
   color: boolean;
   palette: string[];
   cells: number[];
+  /** Hint cells printed already solved (filled, or dotted when blank) so the clues have exactly one answer. */
+  givens?: number[];
 }
 
 export interface LegendEntry {

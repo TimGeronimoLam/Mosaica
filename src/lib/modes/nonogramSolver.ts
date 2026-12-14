@@ -173,13 +173,100 @@ export interface AnalyzeOptions {
   budgetMs?: number;
 }
 
+function solverOf(p: NonogramPuzzle): Solver {
+  return { width: p.width, height: p.height, rows: p.rows, cols: p.cols, colours: p.palette.length };
+}
+
+/** The grid line logic reaches from the clues and the given cells (UNKNOWN = -1 where it stalls), or null on a contradiction. */
+export function lineSolve(p: NonogramPuzzle, givens: number[] = p.givens ?? []): Int8Array | null {
+  const grid = new Int8Array(p.width * p.height).fill(UNKNOWN);
+  for (const c of givens) grid[c] = p.cells[c];
+  return propagate(solverOf(p), grid, new Uint8Array(p.height).fill(1), new Uint8Array(p.width).fill(1)) ? grid : null;
+}
+
+/**
+ * Hint cells that make the puzzle solvable by row and column logic alone,
+ * which also means it has exactly one answer. Returns [] when the clues are
+ * enough. Wherever logic stalls, a few promising unknown cells are tried and
+ * the one that settles the most is given; redundant hints are then dropped.
+ * Deterministic: the same puzzle always gets the same hints.
+ */
+export function chooseHints(p: NonogramPuzzle): number[] {
+  const s = solverOf(p);
+  const { width, height } = p;
+  const size = width * height;
+  const start = lineSolve(p, []);
+  if (!start) return [];
+  let grid = start;
+  const count = (g: Int8Array) => {
+    let n = 0;
+    for (let i = 0; i < size; i++) if (g[i] === UNKNOWN) n++;
+    return n;
+  };
+  let unknown = count(grid);
+  const hints: number[] = [];
+  const tryGiving = (g: Int8Array, c: number): Int8Array => {
+    const g2 = new Int8Array(g);
+    g2[c] = p.cells[c];
+    const dr = new Uint8Array(height);
+    const dc = new Uint8Array(width);
+    dr[(c / width) | 0] = 1;
+    dc[c % width] = 1;
+    propagate(s, g2, dr, dc);
+    return g2;
+  };
+  while (unknown > 0) {
+    // Score unknown cells by how open their row and column still are; prefer cells that are filled in the picture.
+    const rowU = new Int32Array(height);
+    const colU = new Int32Array(width);
+    for (let i = 0; i < size; i++) {
+      if (grid[i] !== UNKNOWN) continue;
+      rowU[(i / width) | 0]++;
+      colU[i % width]++;
+    }
+    // Keep the few best-scored cells (ties go to the earlier cell, so the result is deterministic).
+    const take = hints.length < 24 ? 6 : 1;
+    const top: { c: number; score: number }[] = [];
+    for (let i = 0; i < size; i++) {
+      if (grid[i] !== UNKNOWN) continue;
+      const score = rowU[(i / width) | 0] + colU[i % width] + (p.cells[i] !== BLANK ? 0.5 : 0);
+      if (top.length === take && score <= top[take - 1].score) continue;
+      let k = top.length;
+      while (k > 0 && top[k - 1].score < score) k--;
+      top.splice(k, 0, { c: i, score });
+      if (top.length > take) top.pop();
+    }
+    let best: { c: number; g: Int8Array; left: number } | null = null;
+    // Weigh a few candidates while hints are rare; a noisy picture that needs many just takes the best-scored cell.
+    for (const { c } of top) {
+      const g = tryGiving(grid, c);
+      const left = count(g);
+      if (!best || left < best.left) best = { c, g, left };
+    }
+    if (!best) break;
+    hints.push(best.c);
+    grid = best.g;
+    unknown = best.left;
+  }
+  // Drop hints the others make unnecessary, latest first (bounded, so huge pictures stay quick).
+  if (hints.length > 1 && hints.length * size <= 400_000) {
+    for (let k = hints.length - 1; k >= 0; k--) {
+      const without = hints.filter((_, j) => j !== k);
+      const g = lineSolve(p, without);
+      if (g && count(g) === 0) hints.splice(k, 1);
+    }
+  }
+  return hints.sort((a, b) => a - b);
+}
+
 export function analyzeNonogram(p: NonogramPuzzle, opts: AnalyzeOptions = {}): NonogramAnalysis {
   const budgetMs = opts.budgetMs ?? 400;
   const deadline = performance.now() + budgetMs;
-  const s: Solver = { width: p.width, height: p.height, rows: p.rows, cols: p.cols, colours: p.palette.length };
+  const s = solverOf(p);
   const size = p.width * p.height;
 
   const grid = new Int8Array(size).fill(UNKNOWN);
+  for (const c of p.givens ?? []) grid[c] = p.cells[c];
   if (!propagate(s, grid, new Uint8Array(p.height).fill(1), new Uint8Array(p.width).fill(1))) {
     // Clues came from a real picture, so this cannot happen; treat as unknown.
     return { status: 'unknown', unknown: [], ambiguous: [] };
