@@ -6,7 +6,8 @@ import { PrintView } from './components/PrintView';
 import { BookView } from './components/BookView';
 import { PlayView } from './components/PlayView';
 import { useRoute } from './router';
-import { useT } from './i18n';
+import { Component, type ReactNode } from 'react';
+import { tr, useT } from './i18n';
 
 export function App() {
   const route = useRoute();
@@ -45,7 +46,36 @@ export function App() {
   return (
     <div className={printMode ? 'app print-mode' : 'app'}>
       <Header />
-      {page}
+      <PageBoundary key={route.segments.join('/') + (route.query.get('p') ?? '')}>{page}</PageBoundary>
     </div>
   );
+}
+
+/** Keeps a page that fails to render from blanking the whole app; a new route starts fresh. */
+class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error(error);
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    const t = tr();
+    return (
+      <div className="page narrow">
+        <h1>{t.crashed}</h1>
+        <p className="muted">{t.crashedHint}</p>
+        <p>
+          <a className="btn primary" href="#/">
+            {t.backToMosaics}
+          </a>
+        </p>
+      </div>
+    );
+  }
 }

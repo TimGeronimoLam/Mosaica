@@ -13,6 +13,8 @@ export const en = {
   dismiss: 'Dismiss',
   backToMosaics: 'Back to your mosaics',
   notFound: 'Page not found',
+  crashed: 'Something went wrong on this page.',
+  crashedHint: 'Your saved mosaics are safe. Go back and try again; if it keeps happening, the puzzle may be damaged.',
   language: 'Language',
 
   header: {

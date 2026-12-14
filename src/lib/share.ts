@@ -51,10 +51,89 @@ export async function decodePuzzle(code: string): Promise<SharedPuzzle> {
   try {
     const json = new TextDecoder().decode(await pipe(fromBase64Url(code), new DecompressionStream('deflate-raw')));
     const data = JSON.parse(json) as Payload;
-    if (data.v !== 1 || !MODE_BY_ID[data.m] || !data.p || typeof data.p.kind !== 'string' || !(data.p.width > 0) || !(data.p.height > 0)) throw new Error('shape');
+    if (data.v !== 1 || typeof data.m !== 'string' || !Object.hasOwn(MODE_BY_ID, data.m) || !validPuzzle(data.p)) throw new Error('shape');
     return { title: String(data.t ?? ''), mode: data.m, puzzle: data.p };
   } catch {
     throw new Error(tr().play.badLink);
+  }
+}
+
+/* ---------- Checking a payload that came from outside ---------- */
+
+// A link can be damaged or hand-made, and the views trust a puzzle's shape, so
+// everything they read is checked before a shared puzzle is shown.
+
+const MAX_SIDE = 400;
+const MAX_CELLS = 160_000;
+
+const isInt = (v: unknown, lo = -Infinity, hi = Infinity): v is number => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const ints = (v: unknown, lo: number, hi: number, length?: number): boolean =>
+  Array.isArray(v) && (length === undefined || v.length === length) && v.every((x) => isInt(x, lo, hi));
+const strings = (v: unknown, min = 0): v is string[] => Array.isArray(v) && v.length >= min && v.every((x) => typeof x === 'string');
+const list = (v: unknown, each: (x: unknown) => boolean): boolean => Array.isArray(v) && v.every(each);
+
+export function validPuzzle(p: unknown): p is Puzzle {
+  if (!isObj(p) || !isInt(p.width, 1, MAX_SIDE) || !isInt(p.height, 1, MAX_SIDE)) return false;
+  const w = p.width;
+  const h = p.height;
+  const n = w * h;
+  if (n > MAX_CELLS) return false;
+  const cell = (x: unknown) => isInt(x, 0, n - 1);
+  const clueLine = (x: unknown) => list(x, (c) => isObj(c) && isInt(c.n, 1, MAX_SIDE) && isInt(c.c, 0, 255));
+  switch (p.kind) {
+    case 'nonogram':
+      return (
+        typeof p.color === 'boolean' &&
+        strings(p.palette, 2) &&
+        ints(p.cells, 0, p.palette.length - 1, n) &&
+        Array.isArray(p.rows) && p.rows.length === h && p.rows.every(clueLine) &&
+        Array.isArray(p.cols) && p.cols.length === w && p.cols.every(clueLine) &&
+        (p.givens === undefined || list(p.givens, cell))
+      );
+    case 'colorByCode':
+      return (
+        typeof p.blank === 'boolean' &&
+        strings(p.palette, 1) &&
+        ints(p.cells, 0, p.palette.length - 1, n) &&
+        strings(p.labels) &&
+        list(p.legend, (e) => isObj(e) && isInt(e.code) && typeof e.color === 'string')
+      );
+    case 'mystery':
+      return ints(p.cells, 0, 9, n);
+    case 'fillapix':
+      return ints(p.clues, -1, 9, n) && ints(p.solution, 0, 1, n) && list(p.givens, cell);
+    case 'logipix':
+      return (
+        typeof p.color === 'boolean' &&
+        strings(p.palette, 1) &&
+        list(p.paths, (x) => isObj(x) && Array.isArray(x.cells) && x.cells.length > 0 && x.cells.every(cell) && isInt(x.color, 0, (p.palette as string[]).length - 1))
+      );
+    case 'labymage': {
+      const portal = (x: unknown) => x === null || (isObj(x) && cell(x.cell) && ['N', 'E', 'S', 'W'].includes(x.side as string));
+      return ints(p.open, 0, 15, n) && list(p.path, cell) && portal(p.entrance) && portal(p.exit);
+    }
+    case 'dots': {
+      const pairs = (x: unknown) => list(x, (q) => Array.isArray(q) && q.length === 2 && isNum(q[0]) && isNum(q[1]));
+      return isInt(p.total, 0) && list(p.loops, (l) => isObj(l) && pairs(l.points) && pairs(l.normals) && isInt(l.start, 0));
+    }
+    case 'whodunit': {
+      if (w !== h || !list(p.people, (x) => isObj(x) && typeof x.name === 'string')) return false;
+      const people = (p.people as unknown[]).length;
+      const who = (x: unknown) => isInt(x, 0, people - 1);
+      return (
+        people >= 2 &&
+        strings(p.roomKinds, 1) &&
+        ints(p.rooms, 0, (p.roomKinds as string[]).length - 1, n) &&
+        list(p.objects, (o) => isObj(o) && typeof o.kind === 'string' && Array.isArray(o.cells) && o.cells.every(cell)) &&
+        list(p.clues, (c) => isObj(c) && typeof c.type === 'string' && who(c.who) && (c.other === undefined || who(c.other))) &&
+        Array.isArray(p.solution) && p.solution.length === people && p.solution.every(cell) &&
+        who(p.murderer)
+      );
+    }
+    default:
+      return false;
   }
 }
 

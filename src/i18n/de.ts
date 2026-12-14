@@ -10,6 +10,8 @@ export const de: Messages = {
   dismiss: 'Schließen',
   backToMosaics: 'Zurück zu deinen Mosaiken',
   notFound: 'Seite nicht gefunden',
+  crashed: 'Auf dieser Seite ist etwas schiefgegangen.',
+  crashedHint: 'Deine gespeicherten Mosaike sind sicher. Geh zurück und versuch es noch einmal; passiert es wieder, ist das Rätsel vielleicht beschädigt.',
   language: 'Sprache',
 
   header: {
