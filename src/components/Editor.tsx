@@ -26,6 +26,8 @@ import {
   IconInfo,
   IconMinus,
   IconMore,
+  IconPlay,
+  IconShare,
   IconPlus,
   IconPrinter,
   IconRedo,
@@ -43,6 +45,8 @@ import {
 import { DEFAULT_PHOTO_TOOLS, PhotoStage, PhotoThumb, PhotoToolbar, photoToMask, type PhotoTools } from './PhotoStage';
 import { DEFAULT_PIXEL_TOOLS, PixelStage, PixelToolbar, type PixelTools } from './PixelStage';
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
+import { isPlayable } from '../lib/play';
+import { shareLink, shareUrl } from '../lib/share';
 import { analyzeNonogram, type NonogramAnalysis } from '../lib/modes/nonogramSolver';
 import { Menu, MenuItem, More, Segmented, Slider, Toggle } from './ui';
 import { tr, useT, type Messages } from '../i18n';
@@ -146,6 +150,7 @@ export function Editor({ id }: { id: string | null }) {
   const e_ = t.editor;
   const [loading, setLoading] = useState(!!id);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const history = useHistory<Doc>(() => ({ mode: 'colorByCode', settings: defaultSettings('colorByCode', randomSeed()), mask: null, detail: null, lineart: null, edits: null }));
   const doc = history.present;
@@ -417,6 +422,22 @@ export function Editor({ id }: { id: string | null }) {
     if (recId) navigate(`/print/${recId}`);
   };
 
+  const play = async () => {
+    const recId = dirty || !id ? await save() : id;
+    if (recId) navigate(`/play/${recId}`);
+  };
+
+  const share = async () => {
+    if (!source) return;
+    try {
+      const latest = deferred === doc && puzzle ? puzzle : build(source, doc).puzzle;
+      const how = await shareLink(await shareUrl({ title: title.trim(), mode: doc.mode, puzzle: latest }), title.trim() || t.untitled);
+      if (how !== 'cancelled') setNotice(how === 'shared' ? t.play.linkShared : t.play.linkCopied);
+    } catch {
+      setError(t.play.shareFailed);
+    }
+  };
+
   // Saves the current state, then opens a copy of it.
   const duplicate = async () => {
     const recId = dirty || !id ? await save() : id;
@@ -530,11 +551,23 @@ export function Editor({ id }: { id: string | null }) {
             <IconSave size={17} />
             <span>{e_.save}</span>
           </button>
-          {source && id && (
+          {source && (
             <Menu label={e_.moreActions} triggerClassName="btn icon-only" trigger={<IconMore size={18} />}>
-              <MenuItem icon={<IconCopy size={16} />} onSelect={() => void duplicate()}>
-                {e_.duplicateTitle}
-              </MenuItem>
+              {puzzle && isPlayable(puzzle) && (
+                <MenuItem icon={<IconPlay size={16} />} onSelect={() => void play()}>
+                  {t.play.play}
+                </MenuItem>
+              )}
+              {puzzle && isPlayable(puzzle) && (
+                <MenuItem icon={<IconShare size={16} />} onSelect={() => void share()}>
+                  {t.play.share}
+                </MenuItem>
+              )}
+              {id && (
+                <MenuItem icon={<IconCopy size={16} />} onSelect={() => void duplicate()}>
+                  {e_.duplicateTitle}
+                </MenuItem>
+              )}
             </Menu>
           )}
           <button className="btn primary" onClick={() => void print()} disabled={!source || saving}>
@@ -894,6 +927,14 @@ export function Editor({ id }: { id: string | null }) {
           <div className="alert" role="alert">
             <span>{error}</span>
             <button className="link" onClick={() => setError(null)}>
+              {t.dismiss}
+            </button>
+          </div>
+        )}
+        {notice && (
+          <div className="alert info" role="status">
+            <span>{notice}</span>
+            <button className="link" onClick={() => setNotice(null)}>
               {t.dismiss}
             </button>
           </div>

@@ -4,6 +4,7 @@ import { Editor } from './components/Editor';
 import { WhodunitEditor } from './components/WhodunitEditor';
 import { PrintView } from './components/PrintView';
 import { BookView } from './components/BookView';
+import { PlayView } from './components/PlayView';
 import { useRoute } from './router';
 import { useT } from './i18n';
 
@@ -22,6 +23,8 @@ export function App() {
     page = <Editor key={second} id={second} />;
   } else if (first === 'whodunit') {
     page = <WhodunitEditor key={second ?? 'new'} id={second ?? null} />;
+  } else if (first === 'play') {
+    page = <PlayView key={second ?? route.query.get('p') ?? ''} id={second ?? null} code={second ? null : route.query.get('p')} />;
   } else if (first === 'print' && second) {
     page = <PrintView id={second} />;
     printMode = true;
