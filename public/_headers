@@ -1,0 +1,5 @@
+# Cloudflare static-asset headers.
+# Hugging Face rejects model downloads whose Referer is a *.workers.dev address,
+# so the app never sends one (index.html sets the same policy in a meta tag).
+/*
+  Referrer-Policy: no-referrer
