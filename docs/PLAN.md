@@ -48,8 +48,8 @@ All six steps are done, each in its own commits on `claude/mosaica-polish`:
 | One answer | Nonograms get hint cells (on by default, *Guarantee one answer*); in testing, a 30×30 drawing needed none and a 30×30 noise picture needed 2, while 80×80 pure noise (the worst case) needs about 600. Logipix is solved by logic before it is shown. Brute-force tests cover small nonograms, Fill-a-Pix and Logipix, and a sweep of 144 whodunit cases found one answer in every one. The editor says *Solvable by logic* or *One answer*. |
 | Simpler editor | Each sidebar step shows its main controls; the rest sit under *More options* or *Fine-tune by hand*. The phone editor page is about a third shorter. |
 | Logo | The M nonogram is used for the header, favicon, app icons and book footer. |
-| Play | Mouse and touch, drag along a line, mark empty, undo/redo, pinch zoom, two-finger pan, mistake check, saved progress, sticky clues on big boards. |
-| Share | Links for every mode (a 30×30 colour nonogram is about 550 characters); non-playable puzzles open on a preview with a Print button. |
+| Play | Every type, by mouse and touch: drag along a line, mark empty, undo/redo, pinch zoom, two-finger pan, mistake check, saved progress, sticky clues on big boards; paths for Logipix, a traced route for Labymage, dots in order, tokens on the whodunit plan. |
+| Share | Links for every mode (a 30×30 colour nonogram is about 550 characters); every link opens straight into play, with Print in its menu. |
 | Install | Web manifest, maskable and Apple touch icons, theme colour. |
 
 Saved mosaics keep their old behaviour: new settings get legacy defaults when a mosaic predates them, so everything regenerates exactly as it was saved.
@@ -58,7 +58,6 @@ Saved mosaics keep their old behaviour: new settings get legacy defaults when a 
 
 **Playing and sharing**
 
-- Play mode for the remaining types: Logipix (drag paths), Labymage (trace the route), dots (tap in order), mystery portrait (pick a shape per cell) and whodunit (drag tokens onto the plan).
 - Timers, best times and a "no hints used" badge. Puzzle-of-the-day built from a bundled image set.
 - Share sets: send a whole book as a link or a file and play it page by page.
 - Hand-solve feedback: show the deduction behind a hint ("this row's 5 must cover these cells").

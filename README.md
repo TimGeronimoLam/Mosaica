@@ -35,7 +35,12 @@ The editor shows *Solvable by logic* or *One answer* next to the puzzle's size.
 - Live preview of the photo, the pixel art, the puzzle and its solution while you adjust settings.
 - Save mosaics in the browser (IndexedDB) and manage them in a gallery: open, duplicate, delete, export and import as JSON.
 - Print a single puzzle (A4 or Letter, with an optional solution page) or build a book: cover, how-to-play page, contents, one puzzle per page and solutions at the back.
-- **Play on screen**: nonograms, colour nonograms, colour by code and Fill-a-Pix can be solved in the browser with a mouse or a finger. Drag to fill a line, mark cells you know stay empty, undo and redo, and zoom (pinch or the buttons; two fingers move a big board). Clues fade as their lines are done, *Check* outlines mistakes, and progress and time are kept per puzzle. On big nonograms the clues stay in view while the board scrolls.
+- **Play on screen**: every puzzle type can be solved in the browser with a mouse or a finger, with undo and redo, zoom (pinch, Ctrl + scroll or the buttons; two fingers move a big board), a *Check* that points out mistakes, and progress and time kept per puzzle.
+  - Nonograms, colour nonograms, colour by code, Fill-a-Pix and mystery portraits: drag to fill a line, mark cells you know stay empty, pick a colour or shape. Clues fade as their lines are done; on big nonograms they stay in view while the board scrolls.
+  - Logipix: drag from a number to its twin; finished paths fill in the picture.
+  - Labymage: trace the way from the entrance to the exit.
+  - Connect the dots: tap the dots in order or drag through them; *Show next* points out the next one.
+  - Whodunit: put each person on their square and cross out the rest, with the statements beside the plan; solving it names the murderer.
 - **Share by link**: the puzzle is compressed into the link itself (usually well under 1 KB), so it needs no server and no account. Whoever opens it can play it, or print it with its solution. Whodunit links leave out the portraits.
 - **Install as an app**: Mosaica has a web manifest and icons, so it can be added to a phone's home screen or installed from the browser.
 - Works on phones, tablets and desktops: on narrow screens the editor switches between an Edit and a Preview pane, and print pages shrink to fit the screen (they always print at full size).
@@ -141,7 +146,8 @@ src/lib/pixelize.ts     image → PixelGrid for binary, palette and mystery mode
 src/lib/modes/*.ts      one generator per puzzle type, plus the registry in index.ts
 src/lib/modes/nonogramSolver.ts   line solver, uniqueness check and hint-cell picker
 src/lib/modes/logipixSolver.ts    route-listing logic solver for Logipix
-src/lib/play.ts         on-screen play: marks, strokes, progress and the mistake check
+src/lib/play.ts         on-screen play of grid puzzles: marks, strokes, progress and the mistake check
+src/lib/games/          on-screen rules for Logipix, Labymage, dots and whodunit
 src/lib/share.ts        share links: puzzle ⇄ compressed URL payload
 src/lib/db.ts           IndexedDB storage
 src/components/         editor, gallery, play, print and book views, SVG renderers, the logo
