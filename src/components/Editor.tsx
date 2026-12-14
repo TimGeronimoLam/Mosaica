@@ -769,6 +769,7 @@ export function Editor({ id }: { id: string | null }) {
               )}
             </>
           )}
+          {show('hints') && <Toggle label={e_.uniqueHints} checked={settings.uniqueHints} onChange={(v) => update({ uniqueHints: v })} hint={e_.uniqueHintsHint} />}
           {show('dots') && (
             <>
               <Slider label={e_.dotsDetail} value={settings.dotsDetail} min={0.3} max={4} step={0.1} onChange={slide('dotsDetail')} format={(v) => v.toFixed(1)} />
@@ -942,6 +943,11 @@ export function Editor({ id }: { id: string | null }) {
             {(view === 'puzzle' || view === 'solution') && analysis?.status === 'ambiguous' && (
               <div className="alert compact">
                 <span>{e_.ambiguous}</span>
+                {!settings.uniqueHints && (
+                  <button className="link" onClick={() => update({ uniqueHints: true })}>
+                    {e_.addHints}
+                  </button>
+                )}
               </div>
             )}
             <div className={`preview view-${view}`} ref={previewRef}>

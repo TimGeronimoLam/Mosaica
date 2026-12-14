@@ -1,4 +1,5 @@
 import type { Clue, NonogramPuzzle, PixelGrid } from '../../types';
+import { chooseHints } from './nonogramSolver';
 
 function runs(values: number[], blank: boolean): Clue[] {
   const out: Clue[] = [];
@@ -21,7 +22,8 @@ function runs(values: number[], blank: boolean): Clue[] {
   return out;
 }
 
-export function generateNonogram(grid: PixelGrid, color: boolean): NonogramPuzzle {
+/** `hints`: give away cells where row and column logic would stall, so the puzzle has exactly one answer. */
+export function generateNonogram(grid: PixelGrid, color: boolean, hints = false): NonogramPuzzle {
   const { width, height, cells } = grid;
   const rows: Clue[][] = [];
   const cols: Clue[][] = [];
@@ -33,5 +35,10 @@ export function generateNonogram(grid: PixelGrid, color: boolean): NonogramPuzzl
     for (let y = 0; y < height; y++) col.push(cells[y * width + x]);
     cols.push(runs(col, true));
   }
-  return { kind: 'nonogram', width, height, rows, cols, color, palette: grid.palette, cells };
+  const puzzle: NonogramPuzzle = { kind: 'nonogram', width, height, rows, cols, color, palette: grid.palette, cells };
+  if (hints) {
+    const givens = chooseHints(puzzle);
+    if (givens.length) puzzle.givens = givens;
+  }
+  return puzzle;
 }
