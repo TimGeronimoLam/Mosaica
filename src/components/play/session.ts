@@ -11,12 +11,14 @@ interface Saved<S> {
   elapsed: number;
 }
 
-function readSave<S>(key: string, valid: (s: unknown) => s is S): Saved<S> | null {
+function readSave<S>(key: string, valid: (s: unknown) => s is S, legacy?: (saved: Record<string, unknown>) => unknown): Saved<S> | null {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return null;
-    const saved = JSON.parse(raw) as Saved<unknown>;
-    return valid(saved.state) && Number.isFinite(saved.elapsed) ? (saved as Saved<S>) : null;
+    const saved = JSON.parse(raw) as Record<string, unknown>;
+    // Saves from before every game shared this format keep their board under another name.
+    const state = 'state' in saved ? saved.state : legacy?.(saved);
+    return valid(state) && Number.isFinite(saved.elapsed) ? { state, elapsed: saved.elapsed as number } : null;
   } catch {
     return null;
   }
@@ -41,6 +43,8 @@ export interface PlaySession<S> {
   setCelebrate: (v: boolean) => void;
   notice: string | null;
   setNotice: (v: string | null) => void;
+  /** True while a stroke is under way (set by the board's gestures). */
+  stroking: { current: boolean };
 }
 
 export function usePlaySession<S>({
@@ -49,19 +53,26 @@ export function usePlaySession<S>({
   valid,
   isSolved,
   confirmRestart,
+  legacy,
 }: {
   storageKey: string;
   fresh: () => S;
   valid: (s: unknown) => s is S;
   isSolved: (s: S) => boolean;
   confirmRestart: string;
+  /** Reads the board out of a save in an older format. */
+  legacy?: (saved: Record<string, unknown>) => unknown;
 }): PlaySession<S> {
-  const [initial] = useState(() => readSave(storageKey, valid));
+  const [initial] = useState(() => readSave(storageKey, valid, legacy));
   const [state, setState] = useState<S>(() => initial?.state ?? fresh());
+  // What the player has settled on: a stroke in progress only shows on the board, so passing
+  // through a solved picture mid-stroke neither stops the clock nor celebrates.
+  const [committed, setCommitted] = useState<S>(state);
   const [elapsed, setElapsed] = useState(() => initial?.elapsed ?? 0);
   const [history, setHistory] = useState<{ past: S[]; future: S[] }>({ past: [], future: [] });
   const [notice, setNotice] = useState<string | null>(null);
-  const solved = useMemo(() => isSolved(state), [isSolved, state]);
+  const solved = useMemo(() => isSolved(committed), [isSolved, committed]);
+  const stroking = useRef(false);
   const [celebrate, setCelebrate] = useState(false);
   const wasSolved = useRef(solved);
 
@@ -74,23 +85,28 @@ export function usePlaySession<S>({
     stateRef.current = s;
     setState(s);
   }, []);
+  const settle = (s: S) => {
+    stateRef.current = s;
+    setState(s);
+    setCommitted(s);
+  };
   const commit = useCallback((before: S, after: S) => {
     setHistory((h) => ({ past: [...h.past.slice(-199), before], future: [] }));
-    stateRef.current = after;
-    setState(after);
+    settle(after);
   }, []);
+  // Undo and redo wait while a stroke is under way: the stroke would otherwise commit over them.
   const undo = useCallback(() => {
     const h = historyRef.current;
-    if (!h.past.length) return;
+    if (!h.past.length || stroking.current) return;
     setHistory({ past: h.past.slice(0, -1), future: [stateRef.current, ...h.future] });
-    setState(h.past[h.past.length - 1]);
+    settle(h.past[h.past.length - 1]);
   }, []);
   const redo = useCallback(() => {
     const h = historyRef.current;
-    if (!h.future.length) return;
+    if (!h.future.length || stroking.current) return;
     const [next, ...rest] = h.future;
     setHistory({ past: [...h.past, stateRef.current], future: rest });
-    setState(next);
+    settle(next);
   }, []);
 
   const restart = () => {
@@ -112,11 +128,11 @@ export function usePlaySession<S>({
 
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ state, elapsed } satisfies Saved<S>));
+      localStorage.setItem(storageKey, JSON.stringify({ state: committed, elapsed } satisfies Saved<S>));
     } catch {
       /* storage full or blocked: progress just is not kept */
     }
-  }, [storageKey, state, elapsed]);
+  }, [storageKey, committed, elapsed]);
 
   // Notices fade on their own; the board never moves under the player's finger.
   useEffect(() => {
@@ -159,6 +175,7 @@ export function usePlaySession<S>({
     setCelebrate,
     notice,
     setNotice,
+    stroking,
   };
 }
 

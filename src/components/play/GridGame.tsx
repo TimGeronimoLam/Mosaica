@@ -13,6 +13,7 @@ import {
   satisfiedLines,
   settledClues,
   startStroke,
+  target,
   type PlayablePuzzle,
   type Stroke,
 } from '../../lib/play';
@@ -22,7 +23,7 @@ import { useT, type Messages } from '../../i18n';
 import { IconX } from '../Icons';
 import { squarePath } from '../svg/common';
 import { PlayFrame, ToolButton, type Loaded } from './Frame';
-import { fingerprint, usePlaySession } from './session';
+import { usePlaySession } from './session';
 import { useBoardGestures } from './gestures';
 
 /**
@@ -69,6 +70,18 @@ function clueSlots(p: PlayablePuzzle): { left: number; top: number } {
   return { left: Math.max(1, ...p.rows.map((r) => r.length)), top: Math.max(1, ...p.cols.map((c) => c.length)) };
 }
 
+/**
+ * What a grid game's progress is kept under: only what the player works
+ * towards (kind, size, picture, givens), so a new colour or title keeps it.
+ * Unchanged since the first play mode, so saves from then still load.
+ */
+function gridKey(p: PlayablePuzzle): string {
+  const text = `${p.kind}:${p.width}x${p.height}:${target(p).join(',')}:${givenCells(p).join(',')}`;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
 const validMarks = (n: number) => (s: unknown): s is number[] => Array.isArray(s) && s.length === n && s.every((v) => Number.isInteger(v));
 
 export function GridGame({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePuzzle }) {
@@ -78,9 +91,10 @@ export function GridGame({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePu
   const h = p.height;
   const solvedOf = useCallback((m: number[]) => isSolved(p, m), [p]);
   const session = usePlaySession<number[]>({
-    storageKey: `mosaica.play.${data.id ?? 'link'}.${fingerprint(p)}`,
+    storageKey: `mosaica.play.${data.id ?? 'link'}.${gridKey(p)}`,
     fresh: () => newGame(p),
     valid: validMarks(w * h),
+    legacy: (saved) => saved.marks,
     isSolved: solvedOf,
     confirmRestart: pl.confirmRestart,
   });
@@ -95,7 +109,9 @@ export function GridGame({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePu
   const scroller = useRef<HTMLDivElement>(null);
   const slots = clueSlots(p);
   const slotOf = (c: number) => Math.max(13, c * 0.78);
-  const [cell, setCell] = useState(24);
+  // The zoom is kept as is; cells are drawn at whole pixels. Rounding the zoom itself would swallow small pinch and scroll steps.
+  const [zoom, setZoom] = useState(24);
+  const cell = Math.round(zoom);
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
@@ -109,7 +125,7 @@ export function GridGame({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePu
     const byH = availH / (h + slots.top * 0.78);
     // Big puzzles scroll rather than shrink below what a finger or a mouse can still hit.
     const fit = Math.min(byW, byH, 40);
-    setCell(Math.floor(Math.max(coarse ? 18 : 16, fit)));
+    setZoom(Math.floor(Math.max(coarse ? 18 : 16, fit)));
     // Only on first layout.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -154,7 +170,7 @@ export function GridGame({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePu
     return y * w + x;
   };
 
-  const { boardProps, zoomBy } = useBoardGestures(scroller, cell, (c) => setCell(Math.round(c)), MIN_CELL, MAX_CELL, {
+  const { boardProps, zoomBy } = useBoardGestures(scroller, zoom, setZoom, MIN_CELL, MAX_CELL, session.stroking, {
     down: (e: ReactPointerEvent<Element>) => {
       // A solved board can still be moved and zoomed, but no longer painted.
       if (session.solved) return false;

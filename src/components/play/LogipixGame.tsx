@@ -33,14 +33,16 @@ export function LogipixGame({ data, puzzle: p }: { data: Loaded; puzzle: Logipix
 
   const scroller = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const [cell, setCell] = useState(24);
+  // The zoom is kept as is; cells are drawn at whole pixels. Rounding the zoom itself would swallow small pinch and scroll steps.
+  const [zoom, setZoom] = useState(24);
+  const cell = Math.round(zoom);
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
     const maxH = parseFloat(getComputedStyle(el).maxHeight);
     const availW = el.clientWidth - PAD * 2 - 2;
     const availH = (Number.isFinite(maxH) ? maxH : window.innerHeight * 0.6) - PAD * 2 - 2;
-    setCell(Math.floor(Math.max(coarse ? 22 : 18, Math.min(availW / w, availH / h, 44))));
+    setZoom(Math.floor(Math.max(coarse ? 22 : 18, Math.min(availW / w, availH / h, 44))));
     // Only on first layout.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -57,7 +59,7 @@ export function LogipixGame({ data, puzzle: p }: { data: Loaded; puzzle: Logipix
     return x < 0 || y < 0 || x >= w || y >= h ? -1 : y * w + x;
   };
 
-  const { boardProps, zoomBy } = useBoardGestures(scroller, cell, (c) => setCell(Math.round(c)), 8, 72, {
+  const { boardProps, zoomBy } = useBoardGestures(scroller, zoom, setZoom, 8, 72, session.stroking, {
     down: (e) => {
       if (session.solved) return false;
       const c = cellAt(e);
@@ -69,8 +71,8 @@ export function LogipixGame({ data, puzzle: p }: { data: Loaded; puzzle: Logipix
       if (k < 0) {
         k = next.findIndex((path) => path[0] === c);
         if (k >= 0) {
-          // Pick the path up by its other end.
-          next[k] = [...next[k]].reverse();
+          // A finished path can be picked up by either number; an unfinished one starts again from its number.
+          next[k] = isComplete(clues, next[k]) ? [...next[k]].reverse() : [c];
           tappedEnd = true;
         }
       }
@@ -93,6 +95,7 @@ export function LogipixGame({ data, puzzle: p }: { data: Loaded; puzzle: Logipix
       const c = cellAt(e);
       let now = session.current().paths;
       const path = now[st.k];
+      if (!path) return;
       const last = path[path.length - 1];
       if (c < 0 || c === last) return;
       for (const step of stepsBetween(w, last, c)) {
@@ -110,9 +113,11 @@ export function LogipixGame({ data, puzzle: p }: { data: Loaded; puzzle: Logipix
       stroke.current = null;
       if (!st) return;
       let now = session.current().paths;
-      const path = now[st.k];
+      const path = now[st.k] ?? [];
       // A tap on the end of a path clears it; a lone number that is not a 1 is not a path yet.
-      if ((st.tappedEnd && !st.moved) || (path.length === 1 && clues[path[0]]!.n !== 1)) now = now.filter((_, i) => i !== st.k);
+      if ((st.tappedEnd && !st.moved) || (path.length === 1 && clues[path[0]]?.n !== 1)) now = now.filter((_, i) => i !== st.k);
+      // Every path starts on a number; anything else is a stray piece.
+      now = now.filter((c) => c.length > 0 && clues[c[0]]);
       const after = { paths: now };
       if (JSON.stringify(after) !== JSON.stringify(st.before)) session.commit(st.before, after);
       else session.preview(st.before);

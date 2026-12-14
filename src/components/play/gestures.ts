@@ -22,6 +22,8 @@ export function useBoardGestures(
   setScale: (s: number) => void,
   min: number,
   max: number,
+  /** Set while a finger or the mouse is playing, so undo and redo wait for the stroke to end. */
+  stroking: { current: boolean },
   handlers: BoardHandlers,
 ) {
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -93,12 +95,16 @@ export function useBoardGestures(
     if (pointers.current.size === 2) {
       if (playing.current !== null) h.current.cancel();
       playing.current = null;
+      stroking.current = false;
       const el = scroller.current;
       gesture.current = { ...twoFingers(), scale: scaleRef.current, sl: el?.scrollLeft ?? 0, st: el?.scrollTop ?? 0 };
       return;
     }
     if (pointers.current.size > 2) return;
-    if (h.current.down(e) !== false) playing.current = e.pointerId;
+    if (h.current.down(e) !== false) {
+      playing.current = e.pointerId;
+      stroking.current = true;
+    }
   };
 
   const onPointerMove = (e: ReactPointerEvent<Element>) => {
@@ -130,6 +136,7 @@ export function useBoardGestures(
     if (pointers.current.size < 2) gesture.current = null;
     if (playing.current === e.pointerId) {
       playing.current = null;
+      stroking.current = false;
       h.current.up(e);
     }
   };

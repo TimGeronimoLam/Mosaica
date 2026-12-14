@@ -47,7 +47,7 @@ export function DotsGame({ data, puzzle: p }: { data: Loaded; puzzle: DotsPuzzle
     return n;
   };
 
-  const { boardProps, zoomBy } = useBoardGestures(scroller, scale, setScale, min, max, {
+  const { boardProps, zoomBy } = useBoardGestures(scroller, scale, setScale, min, max, session.stroking, {
     down: (e) => {
       if (session.solved) return false;
       const before = session.current();
