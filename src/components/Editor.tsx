@@ -45,7 +45,6 @@ import {
 import { DEFAULT_PHOTO_TOOLS, PhotoStage, PhotoThumb, PhotoToolbar, photoToMask, type PhotoTools } from './PhotoStage';
 import { DEFAULT_PIXEL_TOOLS, PixelStage, PixelToolbar, type PixelTools } from './PixelStage';
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
-import { isPlayable } from '../lib/play';
 import { shareLink, shareUrl } from '../lib/share';
 import { analyzeNonogram, type NonogramAnalysis } from '../lib/modes/nonogramSolver';
 import { Menu, MenuItem, More, Segmented, Slider, Toggle } from './ui';
@@ -604,7 +603,7 @@ export function Editor({ id }: { id: string | null }) {
           </button>
           {source && (
             <Menu label={e_.moreActions} triggerClassName="btn icon-only" trigger={<IconMore size={18} />}>
-              {puzzle && isPlayable(puzzle) && (
+              {puzzle && (
                 <MenuItem icon={<IconPlay size={16} />} onSelect={() => void play()}>
                   {t.play.play}
                 </MenuItem>

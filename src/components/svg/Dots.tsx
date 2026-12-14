@@ -14,16 +14,19 @@ function starPath(cx: number, cy: number, r: number): string {
   return `M${pts.join('L')}z`;
 }
 
-export function DotsSvg({ puzzle, solution }: { puzzle: DotsPuzzle; solution: boolean }) {
-  const { width, height, loops, total } = puzzle;
-  const W = width * CELL + MARGIN * 2;
-  const H = height * CELL + MARGIN * 2;
-  const px = (v: number) => MARGIN + v * CELL;
+/** The sheet's size, where a dot goes, and how big dots and their numbers are drawn. */
+export function dotsLayout(puzzle: DotsPuzzle) {
+  const W = puzzle.width * CELL + MARGIN * 2;
+  const H = puzzle.height * CELL + MARGIN * 2;
   // Sizes follow the drawing size so labels print at roughly the same physical size for any grid.
   const D = Math.max(W, H);
-  const fontSize = Math.min(14, Math.max(4.5, D * 0.016)) * (total >= 100 ? 0.9 : 1);
-  const r = Math.min(3, Math.max(1.1, D * 0.004));
-  const labelOffset = fontSize * 1.05;
+  const fontSize = Math.min(14, Math.max(4.5, D * 0.016)) * (puzzle.total >= 100 ? 0.9 : 1);
+  return { W, H, px: (v: number) => MARGIN + v * CELL, fontSize, r: Math.min(3, Math.max(1.1, D * 0.004)), labelOffset: fontSize * 1.05 };
+}
+
+export function DotsSvg({ puzzle, solution }: { puzzle: DotsPuzzle; solution: boolean }) {
+  const { loops } = puzzle;
+  const { W, H, px, fontSize, r, labelOffset } = dotsLayout(puzzle);
 
   return (
     <SvgFrame width={W} height={H}>

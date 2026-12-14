@@ -1,19 +1,24 @@
-import type { ColorByCodePuzzle, FillAPixPuzzle, NonogramPuzzle, Puzzle } from '../types';
+import type { ColorByCodePuzzle, FillAPixPuzzle, MysteryPuzzle, NonogramPuzzle } from '../types';
 
 /**
  * Playing a puzzle on screen. A game is one value per cell:
  *
  * - UNSET: nothing marked yet;
  * - CROSS: marked as empty (a dot or an ×);
- * - 0 and up: painted with that colour (palette index; 1 = ink in one-colour puzzles).
+ * - 0 and up: painted with that colour (palette index; 1 = ink in one-colour puzzles),
+ *   or, in a mystery portrait, drawn with that shape.
+ *
+ * Logipix, Labymage, connect the dots and whodunit are played differently and
+ * have their own rules in src/lib/games/.
  */
 export const UNSET = -1;
 export const CROSS = -2;
 
-export type PlayablePuzzle = NonogramPuzzle | FillAPixPuzzle | ColorByCodePuzzle;
+export type PlayablePuzzle = NonogramPuzzle | FillAPixPuzzle | ColorByCodePuzzle | MysteryPuzzle;
 
-export function isPlayable(p: Puzzle): p is PlayablePuzzle {
-  return p.kind === 'nonogram' || p.kind === 'fillapix' || p.kind === 'colorByCode';
+/** Puzzles where each cell has a code to paint with (no picture logic). */
+function byCode(p: PlayablePuzzle): p is ColorByCodePuzzle | MysteryPuzzle {
+  return p.kind === 'colorByCode' || p.kind === 'mystery';
 }
 
 /** The picture the player is working towards: the colour of every cell (0 = empty). */
@@ -23,12 +28,12 @@ export function target(p: PlayablePuzzle): number[] {
 
 /** Cells handed to the player already solved; they cannot be changed. */
 export function givenCells(p: PlayablePuzzle): number[] {
-  return p.kind === 'colorByCode' ? [] : (p.givens ?? []);
+  return byCode(p) ? [] : (p.givens ?? []);
 }
 
-/** Cells left blank in a colour-by-code picture: there is nothing to paint there. */
+/** Cells left blank in a colour-by-code picture or a mystery portrait: there is nothing to paint there. */
 function isBlankCell(p: PlayablePuzzle, i: number): boolean {
-  return p.kind === 'colorByCode' && p.blank && p.cells[i] === 0;
+  return (p.kind === 'colorByCode' && p.blank && p.cells[i] === 0) || (p.kind === 'mystery' && p.cells[i] === 0);
 }
 
 export function newGame(p: PlayablePuzzle): number[] {
@@ -47,7 +52,7 @@ function shown(v: number): number {
 export function isSolved(p: PlayablePuzzle, marks: number[]): boolean {
   const goal = target(p);
   for (let i = 0; i < goal.length; i++) {
-    if (p.kind === 'colorByCode') {
+    if (byCode(p)) {
       if (isBlankCell(p, i)) {
         if (marks[i] > 0) return false;
       } else if (marks[i] !== goal[i]) return false;
@@ -63,7 +68,7 @@ export function mistakes(p: PlayablePuzzle, marks: number[]): number[] {
   for (let i = 0; i < goal.length; i++) {
     const v = marks[i];
     if (v === UNSET) continue;
-    if (p.kind === 'colorByCode') {
+    if (byCode(p)) {
       if (isBlankCell(p, i) ? v > 0 : v >= 0 && v !== goal[i]) out.push(i);
     } else if (v === CROSS ? goal[i] !== 0 : v !== goal[i]) out.push(i);
   }
@@ -76,7 +81,7 @@ export function progress(p: PlayablePuzzle, marks: number[]): number {
   let need = 0;
   let done = 0;
   for (let i = 0; i < goal.length; i++) {
-    if (p.kind === 'colorByCode' ? isBlankCell(p, i) : goal[i] === 0) continue;
+    if (byCode(p) ? isBlankCell(p, i) : goal[i] === 0) continue;
     need++;
     if (marks[i] === goal[i]) done++;
   }

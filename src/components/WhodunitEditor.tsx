@@ -10,7 +10,7 @@ import { randomSeed } from '../lib/rng';
 import { renderThumbnail } from '../lib/thumbnail';
 import { href, navigate } from '../router';
 import { shareLink, shareUrl } from '../lib/share';
-import { IconChevronDown, IconCopy, IconGrip, IconEye, IconInfo, IconMinus, IconMore, IconPlus, IconPrinter, IconRedo, IconSave, IconShare, IconShuffle, IconSliders, IconUndo, IconUpload, IconX, ModeChip } from './Icons';
+import { IconChevronDown, IconCopy, IconGrip, IconEye, IconInfo, IconMinus, IconMore, IconPlay, IconPlus, IconPrinter, IconRedo, IconSave, IconShare, IconShuffle, IconSliders, IconUndo, IconUpload, IconX, ModeChip } from './Icons';
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
 import { Menu, MenuItem, Segmented, Slider } from './ui';
 import { moveItem, useSortable } from './Sortable';
@@ -266,6 +266,11 @@ export function WhodunitEditor({ id }: { id: string | null }) {
     if (recId) navigate(`/print/${recId}`);
   };
 
+  const play = async () => {
+    const recId = dirty || !id ? await save() : id;
+    if (recId) navigate(`/play/${recId}`);
+  };
+
   // Saves first, so the link and the gallery hold the same case.
   const share = async () => {
     const recId = dirty || !id ? await save() : id;
@@ -358,6 +363,9 @@ export function WhodunitEditor({ id }: { id: string | null }) {
             <span>{e_.save}</span>
           </button>
           <Menu label={e_.moreActions} triggerClassName="btn icon-only" trigger={<IconMore size={18} />}>
+            <MenuItem icon={<IconPlay size={16} />} onSelect={() => void play()}>
+              {t.play.play}
+            </MenuItem>
             <MenuItem icon={<IconShare size={16} />} onSelect={() => void share()}>
               {t.play.share}
             </MenuItem>
