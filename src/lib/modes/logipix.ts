@@ -1,5 +1,6 @@
 import type { LogipixPath, LogipixPuzzle, PixelGrid } from '../../types';
 import { createRng } from '../rng';
+import { solveLogipix, type LogipixEnd } from './logipixSolver';
 
 export interface LogipixOptions {
   maxLen: number;
@@ -98,9 +99,61 @@ export function generateLogipix(grid: PixelGrid, opts: LogipixOptions): LogipixP
     }
   }
 
-  const result: LogipixPath[] = paths
-    .filter((p) => p.length > 0)
-    .map((p) => ({ cells: p, color: cells[p[0]] }));
+  const result: LogipixPath[] = makeUnique(
+    w,
+    h,
+    paths.filter((p) => p.length > 0).map((p) => ({ cells: p, color: cells[p[0]] })),
+    opts.color,
+  );
 
   return { kind: 'logipix', width: w, height: h, color: opts.color, palette: grid.palette, paths: result };
+}
+
+/** The numbered cells of a set of paths, and which path each belongs to. */
+export function logipixEnds(paths: LogipixPath[], color: boolean): { ends: LogipixEnd[]; owner: number[] } {
+  const ends: LogipixEnd[] = [];
+  const owner: number[] = [];
+  paths.forEach((p, k) => {
+    const len = p.cells.length;
+    const c = color ? p.color : 0;
+    ends.push({ cell: p.cells[0], len, color: c });
+    owner.push(k);
+    if (len > 1) {
+      ends.push({ cell: p.cells[len - 1], len, color: c });
+      owner.push(k);
+    }
+  });
+  return { ends, owner };
+}
+
+/**
+ * Split paths until logic alone pins down every route, so the puzzle has
+ * exactly one answer. Each round splits the longest of the paths the solver
+ * could not settle (about a third of them, so the puzzle keeps as many long
+ * paths as it can). A path of one cell is always settled, so this ends.
+ */
+function makeUnique(w: number, h: number, paths: LogipixPath[], color: boolean): LogipixPath[] {
+  let current = paths;
+  for (let round = 0; round < 200; round++) {
+    const { ends, owner } = logipixEnds(current, color);
+    const { solved, options } = solveLogipix(w, h, ends);
+    if (solved) return current;
+    const open = new Map<number, number>();
+    options.forEach((n, i) => {
+      if (n !== 1) open.set(owner[i], Math.max(open.get(owner[i]) ?? 0, n));
+    });
+    const ranked = [...open.keys()].sort((a, b) => current[b].cells.length - current[a].cells.length || (open.get(b) ?? 0) - (open.get(a) ?? 0) || a - b);
+    const split = new Set(ranked.slice(0, Math.max(1, Math.ceil(ranked.length / 3))));
+    const next: LogipixPath[] = [];
+    current.forEach((p, k) => {
+      if (!split.has(k) || p.cells.length < 2) {
+        next.push(p);
+        return;
+      }
+      const cut = Math.floor(p.cells.length / 2);
+      next.push({ cells: p.cells.slice(0, cut), color: p.color }, { cells: p.cells.slice(cut), color: p.color });
+    });
+    current = next;
+  }
+  return current;
 }
