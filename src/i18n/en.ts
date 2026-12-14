@@ -390,6 +390,13 @@ export const en = {
       unknown: 'The puzzle is too big to check quickly.',
     },
     checkCells: (n: number) => ` · ${n} ${plural(n, 'cell', 'cells')}`,
+    oneAnswer: 'One answer',
+    oneAnswerTitle: {
+      fillapix: 'A logic solver checked it: the clues lead to exactly this picture, with no guessing.',
+      logipix: 'A logic solver checked it: every path, and which numbers pair up, follows from the clues.',
+      labymage: 'The maze has exactly one route from start to finish.',
+      whodunit: 'Checked against every possible floor plan: the statements fit exactly one, and they name exactly one culprit.',
+    },
   },
 
   play: {

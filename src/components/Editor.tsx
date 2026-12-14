@@ -956,6 +956,11 @@ export function Editor({ id }: { id: string | null }) {
                 <ModeChip mode={mode} name={t.modes[mode].name} />
                 <span>{puzzleSummary(puzzle, t)}</span>
                 {analysis && <SolvabilityChip analysis={analysis} t={t} />}
+                {(puzzle.kind === 'fillapix' || puzzle.kind === 'logipix' || puzzle.kind === 'labymage') && (
+                  <span className="check check-unique" title={e_.oneAnswerTitle[puzzle.kind]}>
+                    {e_.oneAnswer}
+                  </span>
+                )}
                 {busy && <span className="busy">{e_.updating}</span>}
               </span>
               <div className="zoom-stepper" role="group" aria-label={e_.zoom}>

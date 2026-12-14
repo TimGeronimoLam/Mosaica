@@ -484,6 +484,9 @@ export function WhodunitEditor({ id }: { id: string | null }) {
             <ModeChip mode="whodunit" name={t.modes.whodunit.name} />
             <span>{puzzleSummary(puzzle, t)}</span>
             <span>{w.statements(puzzle.clues.length)}</span>
+            <span className="check check-unique" title={e_.oneAnswerTitle.whodunit}>
+              {e_.oneAnswer}
+            </span>
           </span>
           <div className="zoom-stepper" role="group" aria-label={e_.zoom}>
             <button className="btn ghost icon-only" onClick={() => zoomOut && setZoom(zoomOut)} disabled={!zoomOut} aria-label={e_.zoomOut}>
