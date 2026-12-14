@@ -51,7 +51,7 @@ export const MODES: ModeDef[] = [
     settings: ['colors', 'dither', 'hints'],
     defaultWidth: 25,
     maxWidth: 60,
-    force: { blankLightest: true },
+    force: { blankLightest: true, blankWhiteOnly: false },
     generate: (g, s) => generateNonogram(g, true, s.uniqueHints),
   },
   {
@@ -85,7 +85,7 @@ export const MODES: ModeDef[] = [
     settings: ['threshold', 'colors', 'logipix'],
     defaultWidth: 25,
     maxWidth: 50,
-    force: { blankLightest: true },
+    force: { blankLightest: true, blankWhiteOnly: false },
     generate: (g, s) => generateLogipix(g, { maxLen: s.logipixMaxLen, color: s.logipixColor, seed: s.seed }),
   },
   {
@@ -157,6 +157,7 @@ export function defaultSettings(mode: ModeId, seed: number): MosaicSettings {
     ditherAmount: 50,
     colors: 8,
     blankLightest: true,
+    blankWhiteOnly: true,
     labelStyle: 'number',
     sumOps: 'addsub',
     dotsDetail: 0.7,
@@ -215,5 +216,6 @@ export function loadSettings(mode: ModeId, saved: MosaicSettings): MosaicSetting
   const legacy: Partial<MosaicSettings> = saved.converter === undefined ? { ...LEGACY_SETTINGS } : {};
   // Hint cells came later; a mosaic saved before them keeps its clues until the user asks for hints.
   if (saved.uniqueHints === undefined) legacy.uniqueHints = false;
+  if (saved.blankWhiteOnly === undefined) legacy.blankWhiteOnly = false;
   return { ...defaultSettings(mode, saved.seed), ...legacy, ...saved };
 }

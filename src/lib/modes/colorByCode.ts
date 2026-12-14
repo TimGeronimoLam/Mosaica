@@ -30,8 +30,10 @@ export function makeSum(n: number, ops: SumOps, rng: Rng): string {
 
 export function generateColorByCode(grid: PixelGrid, labelStyle: 'number' | 'sums', sumOps: SumOps, seed: number): ColorByCodePuzzle {
   const rng = createRng(seed ^ 0x51ab);
-  const labels = grid.cells.map((c) => (labelStyle === 'sums' ? makeSum(c, sumOps, rng) : String(c)));
-  const legend = grid.palette.map((color, code) => ({ code, color }));
+  // Code 0 always means "leave it white"; when every colour is painted, codes start at 1.
+  const offset = grid.blank ? 0 : 1;
+  const labels = grid.cells.map((c) => (labelStyle === 'sums' ? makeSum(c + offset, sumOps, rng) : String(c + offset)));
+  const legend = grid.palette.map((color, code) => ({ code: code + offset, color }));
   return {
     kind: 'colorByCode',
     width: grid.width,
