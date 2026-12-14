@@ -41,7 +41,7 @@ interface Loaded {
 
 /** A short, stable fingerprint of a puzzle, so saved progress is never applied to a changed puzzle. */
 function fingerprint(p: PlayablePuzzle): string {
-  const text = `${p.kind}:${p.width}x${p.height}:${target(p).join('')}:${givenCells(p).join(',')}`;
+  const text = `${p.kind}:${p.width}x${p.height}:${target(p).join(',')}:${givenCells(p).join(',')}`;
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
   return (h >>> 0).toString(36);
@@ -323,7 +323,6 @@ function Game({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePuzzle }) {
   };
 
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
-    if (solved) return;
     if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
     e.preventDefault();
     try {
@@ -340,7 +339,8 @@ function Game({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePuzzle }) {
       gesture.current = { ...g, cell, sl: scroller.current?.scrollLeft ?? 0, st: scroller.current?.scrollTop ?? 0 };
       return;
     }
-    if (pointers.current.size > 2) return;
+    // A solved board can still be moved and zoomed, but no longer painted.
+    if (pointers.current.size > 2 || solved) return;
     const c = cellAt(e.clientX, e.clientY, false);
     if (c < 0) return;
     const value = e.button === 2 && !freehand ? CROSS : tool;

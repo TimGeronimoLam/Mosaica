@@ -55,7 +55,7 @@ export function PrintView({ id, code }: { id: string | null; code: string | null
   if (record === null) {
     return (
       <div className="page narrow">
-        <h1>{t.print.notFound}</h1>
+        <h1>{error ? t.play.shared : t.print.notFound}</h1>
         {error && <p className="muted">{error}</p>}
         <a href={href('/')}>{t.backToMosaics}</a>
       </div>
