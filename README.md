@@ -1,19 +1,30 @@
 # Mosaica
 
-Turn any image into a printable picture puzzle. Mosaica runs entirely in the browser: drop in a photo, drawing or logo, tune how it is turned into pixel art, pick a puzzle type, save it to your gallery and print it on its own or as a whole book.
+Turn any image into a picture puzzle. Mosaica runs entirely in the browser: drop in a photo, drawing or logo, tune how it is turned into pixel art, pick a puzzle type, and save it to your gallery. Then print it on its own or as a whole book, play it on screen, or send it to someone as a link.
 
 ## Puzzle types
 
 | Mode | What the solver does |
 | --- | --- |
-| **Nonogram** | Classic one-colour picross: fill cells from row and column run clues. The editor checks whether the clues have exactly one answer and outlines any cells that could shift. |
-| **Colour nonogram** | Same idea, but every clue carries its colour. |
+| **Nonogram** | Classic one-colour picross: fill cells from row and column run clues. Where row and column logic would get stuck, a few cells are printed already solved (*hint cells*), so every puzzle has one answer and needs no guessing. |
+| **Colour nonogram** | Same idea, but every clue carries its colour. Hint cells work the same way. |
 | **Colour by code** | Every cell has a number (or a little sum for maths practice); colour it from the legend. |
 | **Mystery portrait** | Codes 0–9 stand for half squares and triangles; drawing them reveals a greyscale portrait. |
-| **Fill-a-Pix** | Each number says how many cells of its 3×3 block are filled; solve by logic. Generated puzzles are checked to be solvable without guessing. |
-| **Logipix** | Join each pair of equal numbers with a path of exactly that many cells; shade the paths. Black & white or colour. |
-| **Labymage** | A maze whose only route from entrance to exit visits every cell of the picture, so shading the route draws it. |
+| **Fill-a-Pix** | Each number says how many cells of its 3×3 block are filled; solve by logic. A logic solver checks every puzzle and gives away a cell wherever it gets stuck. |
+| **Logipix** | Join each pair of equal numbers with a path of exactly that many cells; shade the paths. Black & white or colour. A logic solver checks that every route and every pairing follows from the numbers, and splits paths until it does. |
+| **Labymage** | A maze whose only route from entrance to exit visits every cell of the picture, so shading the route draws it. The maze is a spanning tree, so the route is unique. |
 | **Connect the dots** | Numbered dots along the outline, with a circled start and a star at the end of each section. |
+| **Whodunit** | A logic mystery on a floor plan: one person per row and column, statements about rooms and objects, and one person alone with the victim. Every case is checked against all possible floor plans so that exactly one fits. Add the people's photos as portraits. |
+
+### One answer, every time
+
+A printed puzzle that has two answers, or that can only be finished by guessing, is a broken puzzle. Every mode with something to deduce is checked when it is generated:
+
+- **Nonograms** run a line solver (the row-and-column logic a person uses). Where it stalls, the generator reveals the cell that unlocks the most, repeats until the picture is complete, and then drops any hint the others make unnecessary. Turn off *Guarantee one answer* (step 4) to print the bare clues instead; the editor then shows whether they have one answer, need guessing, or have several answers, and outlines the cells that could differ.
+- **Logipix** lists every route of the right length from each number to each partner, keeps the ones that fit with the rest, and propagates until nothing changes. If any number is left with a choice, the longest unsettled paths are split in two and the check runs again.
+- **Fill-a-Pix**, **Labymage** and **Whodunit** are unique by construction and covered by brute-force tests.
+
+The editor shows *Solvable by logic* or *One answer* next to the puzzle's size.
 
 ## Features
 
@@ -24,13 +35,16 @@ Turn any image into a printable picture puzzle. Mosaica runs entirely in the bro
 - Live preview of the photo, the pixel art, the puzzle and its solution while you adjust settings.
 - Save mosaics in the browser (IndexedDB) and manage them in a gallery: open, duplicate, delete, export and import as JSON.
 - Print a single puzzle (A4 or Letter, with an optional solution page) or build a book: cover, how-to-play page, contents, one puzzle per page and solutions at the back.
+- **Play on screen**: nonograms, colour nonograms, colour by code and Fill-a-Pix can be solved in the browser with a mouse or a finger. Drag to fill a line, mark cells you know stay empty, undo and redo, and zoom (pinch or the buttons; two fingers move a big board). Clues fade as their lines are done, *Check* outlines mistakes, and progress and time are kept per puzzle. On big nonograms the clues stay in view while the board scrolls.
+- **Share by link**: the puzzle is compressed into the link itself (usually well under 1 KB), so it needs no server and no account. Whoever opens it can play it, or print it with its solution. Whodunit links leave out the portraits.
+- **Install as an app**: Mosaica has a web manifest and icons, so it can be added to a phone's home screen or installed from the browser.
 - Works on phones, tablets and desktops: on narrow screens the editor switches between an Edit and a Preview pane, and print pages shrink to fit the screen (they always print at full size).
 
 ## Getting a good result from a photo
 
-Photos are harder than drawings: backgrounds are busy, light falls unevenly and fine details vanish when a whole patch of picture becomes one cell. The editor works through this in four places:
+Photos are harder than drawings: backgrounds are busy, light falls unevenly and fine details vanish when a whole patch of picture becomes one cell. The editor works through this in six steps:
 
-1. **Frame it** (sidebar step 1, and the *Photo* view). Rotate in quarter turns, mirror, or straighten up to ±45° (the picture zooms just enough to hide the corners). With the *Crop* tool you can:
+1. **Frame it** (sidebar step 1, and the *Photo* view). Rotate in quarter turns or mirror; *Crop & background…* opens the crop tool, and *More options* has straighten (up to ±45°; the picture zooms just enough to hide the corners) and the crop shape. With the *Crop* tool you can:
    - drag the corners or edges to crop to any shape
    - drag inside the crop to move it
    - drag outside it to draw a new one
@@ -39,15 +53,15 @@ Photos are harder than drawings: backgrounds are busy, light falls unevenly and 
    Pick a fixed shape (square, 4:3, 16:9, …) from *Shape*. The grid takes the crop's shape. To fix both grid sides by hand instead, turn off *Height follows the crop* in step 3, and the crop keeps the grid's shape. Faint lines inside the crop show the cells. Tighter crops give each feature more cells: for a portrait, crop to the face, not the whole person.
 2. **Remove the background** (Photo view). *Find the subject* runs a neural network in your browser that separates the subject from everything else; it works on busy backgrounds too. Pick *People* (MODNet, a 25 MB portrait model, about 3 s) or *Any subject* (BiRefNet lite, 94 MB, about 15 s, for pets and objects; the portrait model is no good for those). The model is downloaded once and cached; the photo never leaves your device. *Remove plain background* is the older colour flood fill: it floods inwards from the top and sides through areas of similar colour, so it suits plain backdrops, and it leaves the bottom edge alone because that is usually where the subject is. The *Wand* removes one connected area of a similar colour, and the *Brush* paints by hand. Switch either to *Keep* to bring parts back, and use *Invert* to keep only what you painted. Removed areas print as blank paper and are left out of the colour palette, so all the colours go to the subject.
 3. **Mark the detail** (Photo view, *Detail* layer). A portrait is recognised by a handful of cells: the eyes, the brows, the mouth. *Find face details* finds faces (MediaPipe Face Landmarker, in your browser) and marks their eyes, brows, nose and mouth; the *Brush* and *Wand* mark anything else (a logo, a cat's eyes) on the same layer. Marked areas keep the contrast the photo had there, are never merged into their neighbours or treated as specks, and count three times when the palette is chosen, so an eye gets a colour of its own.
-4. **Clean it up** (sidebar step 5). *Auto-fix photo* applies a good starting mix:
+4. **Trace the outlines** (Photo view, *Trace outlines*). One-colour puzzles (nonogram, Fill-a-Pix, Logipix, Labymage, connect the dots) show a face best as a few clean lines, not as filled blobs. This runs a line-drawing network in your browser (Informative Drawings, 17 MB, a few seconds) that draws the photo the way a person would: the jaw, the eyes, the edge of the hair, the collar. The trace is shown over the photo as ink; *Outline edges* (sidebar step 5) then darkens the cells those lines run through, in place of the brightness-edge filter, so at full strength every cell on a line fills. *Clear trace* goes back to brightness edges. The trace is kept with the mosaic in the photo's own coordinates, like the masks.
+5. **Clean it up** (sidebar step 5). *Auto-fix photo* applies a good starting mix; the individual filters are under *Fine-tune by hand*:
    - *Auto levels* stretches the crop to full black and white.
    - *Even out lighting* takes away shadows across a face.
    - *Simplify textures* is an edge-preserving filter that flattens fur, skin and grass into clean areas.
    - *Keep dark details* stops eyes and thin lines from being averaged away.
    - *Restore contrast* is perceptual downscaling (see below): cells get back the contrast that averaging took away.
    - *Outline edges* darkens strong edges, which helps nonograms and connect-the-dots. After *Trace outlines* (below) it darkens the traced lines instead.
-6. **Trace the outlines** (Photo view, *Trace outlines*). One-colour puzzles (nonogram, Fill-a-Pix, Logipix, Labymage, connect the dots) show a face best as a few clean lines, not as filled blobs. This runs a line-drawing network in your browser (Informative Drawings, 17 MB, a few seconds) that draws the photo the way a person would: the jaw, the eyes, the edge of the hair, the collar. The trace is shown over the photo as ink; *Outline edges* (step 5) then darkens the cells those lines run through, in place of the brightness-edge filter, so at full strength every cell on a line fills. *Clear trace* goes back to brightness edges. The trace is kept with the mosaic in the photo's own coordinates, like the masks.
-5. **Touch up the cells** (*Pixels* view). Paint with the pencil, flood-fill an area, pick a colour from the grid, or brush cells back to the automatic result. *Photo underneath* shows where things really are. Touch-ups are stored by colour, not by palette number, so they survive changes to other settings, and they are rescaled if you change the grid size.
+6. **Touch up the cells** (*Pixels* view). Paint with the pencil, flood-fill an area, pick a colour from the grid, or brush cells back to the automatic result. *Photo underneath* shows where things really are. Touch-ups are stored by colour, not by palette number, so they survive changes to other settings, and they are rescaled if you change the grid size.
 
 ### How a photo becomes cells
 
@@ -125,7 +139,12 @@ src/lib/quantize.ts     k-means palette, Floyd–Steinberg and ordered dithering
 src/lib/color.ts        hex/RGB helpers and OKLab
 src/lib/pixelize.ts     image → PixelGrid for binary, palette and mystery modes
 src/lib/modes/*.ts      one generator per puzzle type, plus the registry in index.ts
+src/lib/modes/nonogramSolver.ts   line solver, uniqueness check and hint-cell picker
+src/lib/modes/logipixSolver.ts    route-listing logic solver for Logipix
+src/lib/play.ts         on-screen play: marks, strokes, progress and the mistake check
+src/lib/share.ts        share links: puzzle ⇄ compressed URL payload
 src/lib/db.ts           IndexedDB storage
-src/components/         editor, gallery, print and book views, SVG renderers
+src/components/         editor, gallery, play, print and book views, SVG renderers, the logo
+public/                 favicon, app icons and the web manifest
 src/test/               vitest unit tests (puzzle generators, photo tools, crop and converter)
 ```
