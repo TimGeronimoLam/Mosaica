@@ -18,7 +18,7 @@ Mosaica is a static Vite + React + TypeScript app (no backend) that turns photos
 | --- | --- |
 | Whodunit | The solver used "the victim was alone with exactly one person" as a constraint. Players read that line as the conclusion, so about 40% of cases had several valid floor plans. Fixed upstream in `905f350`. An independent brute-force check of every size (5–8) and difficulty now finds exactly one answer in 144 of 144 cases. |
 | Nonogram / colour nonogram | Ambiguity is detected and outlined in the editor, but nothing fixes it. Printed puzzles can still have several answers or need guessing. |
-| Logipix | No check at all. Paths of up to 12 cells cut from a picture usually admit other routes and other pairings, so most generated Logipix puzzles are ambiguous. |
+| Logipix | No check at all. Paths of up to 12 cells cut from a picture can often be routed another way, or paired with a different number of the same value, and nothing noticed. |
 | Fill-a-Pix, Labymage | Unique by construction: Fill-a-Pix uses a logic solver and gives away cells, and the maze is a spanning tree. They need a test that checks this independently. |
 | Editor | The sidebar has five steps with more than 25 controls. Cropping appears both in the sidebar and in the photo view. The clean-up step shows ten sliders at once. |
 | Mobile | It works, but the header is crowded (three nav links plus a language switch), and the editor is one very long page. |
@@ -34,16 +34,31 @@ Work is done in this order. Each step is reviewed (tests, type-check, build, scr
    - Logipix: a logic solver that lists every route of the right length from each number to a partner, then intersects and propagates. Wherever it stalls, the generator splits an ambiguous path into two shorter ones and tries again. The finished puzzle is then solvable by logic, pairing included.
    - Fill-a-Pix and Labymage: independent tests that brute-force small puzzles and check the maze is a tree.
 2. **Simpler editor**: the photo clean-up controls go behind a "Fine-tune" disclosure. Cropping lives in the photo view only, with one button to it. Rarely used options are grouped as advanced. Whodunit is presented as its own kind of project.
-3. **New logo and design polish**: a mosaic "M" that is itself a solved nonogram, used for the favicon, app icon, header and print footer. Also a tidier header on phones (the language moves to a compact menu) and small consistency fixes.
-4. **Play in the browser** (new): solve nonograms, colour nonograms and Fill-a-Pix on screen, by mouse or touch. Includes cross marks, drag to fill, undo, progress saved per puzzle, a mistake check and a celebration when the picture appears.
-5. **Share a puzzle by link** (new): the puzzle is compressed into the link itself, so it needs no server. Anyone who opens it can play it or print it.
+3. **New logo and design polish**: a mosaic "M" that is itself a solved nonogram, used for the favicon, app icon, header and print footer. Also a tidier toolbar on phones and small consistency fixes.
+4. **Play in the browser** (new): solve nonograms, colour nonograms, colour by code and Fill-a-Pix on screen, by mouse or touch. Includes cross marks, drag to fill, undo, progress saved per puzzle, a mistake check and a celebration when the picture appears.
+5. **Share a puzzle by link** (new): the puzzle is compressed into the link itself, so it needs no server. Anyone who opens it can play it or print it, whatever the mode.
 6. **Install as an app** (new): a web manifest and icons, so Mosaica can be added to a home screen.
+
+### Status
+
+All six steps are done, each in its own commits on `claude/mosaica-polish`:
+
+| Step | Result |
+| --- | --- |
+| One answer | Nonograms get hint cells (on by default, *Guarantee one answer*); a 30×30 photo typically needs 0–5. Logipix is solved by logic before it is shown. Brute-force tests cover small nonograms, Fill-a-Pix and Logipix, and a sweep of 144 whodunit cases found one answer in every one. The editor says *Solvable by logic* or *One answer*. |
+| Simpler editor | Each sidebar step shows its main controls; the rest sit under *More options* or *Fine-tune by hand*. The phone editor page is about a third shorter. |
+| Logo | The M nonogram is used for the header, favicon, app icons and book footer. |
+| Play | Mouse and touch, drag along a line, mark empty, undo/redo, pinch zoom, two-finger pan, mistake check, saved progress, sticky clues on big boards. |
+| Share | Links for every mode (a 30×30 colour nonogram is about 550 characters); non-playable puzzles open on a preview with a Print button. |
+| Install | Web manifest, maskable and Apple touch icons, theme colour. |
+
+Saved mosaics keep their old behaviour: new settings get legacy defaults when a mosaic predates them, so everything regenerates exactly as it was saved.
 
 ## 3. Outlook: features and paths to explore
 
 **Playing and sharing**
 
-- Play mode for every type: colour by code (tap a colour, paint cells), Logipix (drag paths), Labymage (trace the route), dots (tap in order) and whodunit (drag tokens onto the plan).
+- Play mode for the remaining types: Logipix (drag paths), Labymage (trace the route), dots (tap in order), mystery portrait (pick a shape per cell) and whodunit (drag tokens onto the plan).
 - Timers, best times and a "no hints used" badge. Puzzle-of-the-day built from a bundled image set.
 - Share sets: send a whole book as a link or a file and play it page by page.
 - Hand-solve feedback: show the deduction behind a hint ("this row's 5 must cover these cells").
@@ -51,8 +66,8 @@ Work is done in this order. Each step is reviewed (tests, type-check, build, scr
 **Generation quality**
 
 - Difficulty grading for nonograms from the line-solver trace (number of passes and the deepest deduction), shown as stars and used to sort books.
-- Smarter hint-cell choice: pick the cell that unlocks the most progress, not the first one that stalls.
-- Colour-by-code: blank only near-white colours by default (today a yellow face can become blank), and use perceptual palette merging.
+- Fewer hint cells: let the line solver use short contradiction checks (try a cell, see if a line breaks) before giving a hint away, and offer that as a harder difficulty.
+- Colour by code: perceptual palette merging, so two near-identical greens become one code.
 - Whodunit: more room kinds and objects, weapons and motives as a second layer, larger flats with two clues per person, and a printable "case file" layout.
 
 **More puzzle types from a picture**
@@ -64,7 +79,7 @@ Work is done in this order. Each step is reviewed (tests, type-check, build, scr
 
 **Platform**
 
-- Offline support with a service worker. The ML models already cache in the browser.
+- Offline support with a service worker, so the installed app opens without a network. The ML models already cache in the browser.
 - Optional cloud sync and accounts (a small Cloudflare D1/R2 backend) so a library follows you between devices.
 - Print-on-demand books through a printing API, with a cover generated from the puzzles inside.
 - More languages. The catalogue is typed, so adding one is mechanical.
