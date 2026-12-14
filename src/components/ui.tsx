@@ -183,3 +183,18 @@ export function Toggle({ label, checked, onChange, hint }: { label: ReactNode; c
     </label>
   );
 }
+
+/** Settings most people never need, folded away under a quiet "More options" line. */
+export function More({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="more">
+      <summary>
+        <span>{label}</span>
+        <svg className="more-chevron" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <div className="more-body">{children}</div>
+    </details>
+  );
+}
