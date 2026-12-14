@@ -131,7 +131,7 @@ function useContentSize() {
     ro.observe(el);
     return () => ro.disconnect();
   }, [el]);
-  return [setEl, size] as const;
+  return [setEl, size, el] as const;
 }
 
 function useNarrow() {
@@ -172,7 +172,7 @@ export function Editor({ id }: { id: string | null }) {
   /** "How to play" starts open on wide screens and folded on phones, where space is tight. */
   const [rulesOpen, setRulesOpen] = useState(() => window.matchMedia('(min-width: 720px)').matches);
   const fileInput = useRef<HTMLInputElement>(null);
-  const [previewRef, previewSize] = useContentSize();
+  const [previewRef, previewSize, previewEl] = useContentSize();
   const narrow = useNarrow();
 
   const def = MODE_BY_ID[mode];
@@ -451,6 +451,50 @@ export function Editor({ id }: { id: string | null }) {
     }
   };
 
+  // Zooming keeps the point under the pointer (or the middle of the view) where it is.
+  const zoomAnchor = useRef<{ fx: number; fy: number; px: number; py: number } | null>(null);
+  const zoomTo = useCallback(
+    (next: number, at?: { x: number; y: number }) => {
+      const z = Math.round(Math.max(ZOOM_STEPS[0], Math.min(ZOOM_STEPS[ZOOM_STEPS.length - 1], next)));
+      const el = previewEl;
+      if (el) {
+        const r = el.getBoundingClientRect();
+        const px = at ? at.x - r.left : el.clientWidth / 2;
+        const py = at ? at.y - r.top : el.clientHeight / 2;
+        zoomAnchor.current = { fx: (el.scrollLeft + px) / el.scrollWidth, fy: (el.scrollTop + py) / el.scrollHeight, px, py };
+      }
+      setZoom(z);
+    },
+    [previewEl],
+  );
+  useLayoutEffect(() => {
+    const a = zoomAnchor.current;
+    zoomAnchor.current = null;
+    if (!a || !previewEl) return;
+    previewEl.scrollLeft = a.fx * previewEl.scrollWidth - a.px;
+    previewEl.scrollTop = a.fy * previewEl.scrollHeight - a.py;
+  }, [zoom, previewEl]);
+  // Ctrl/⌘ + scroll and trackpad pinches zoom the preview, unless the photo's crop tool took the gesture.
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  useEffect(() => {
+    if (!previewEl) return;
+    const onWheel = (e: WheelEvent) => {
+      if ((!e.ctrlKey && !e.metaKey) || e.defaultPrevented) return;
+      e.preventDefault();
+      zoomTo(zoomRef.current * Math.exp(-e.deltaY * 0.003), { x: e.clientX, y: e.clientY });
+    };
+    previewEl.addEventListener('wheel', onWheel, { passive: false });
+    return () => previewEl.removeEventListener('wheel', onWheel);
+  }, [previewEl, zoomTo]);
+  // The puzzle sheet fits like the photo, so 100% means "all of it in view" in every tab.
+  const [paperAspect, setPaperAspect] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const svg = previewEl?.querySelector<SVGSVGElement>('.preview-inner svg');
+    const vb = svg?.viewBox.baseVal;
+    setPaperAspect(vb && vb.width && vb.height ? vb.width / vb.height : null);
+  }, [previewEl, puzzle, view]);
+
   if (loading) return <div className="page narrow muted">{e_.loading}</div>;
 
   const crop = photo ? cropRect(photo.raster, settings.gridWidth, settings.gridHeight, settings) : null;
@@ -505,6 +549,13 @@ export function Editor({ id }: { id: string | null }) {
   const stageAspect = view === 'pixels' && grid ? grid.width / grid.height : photo ? photo.raster.width / photo.raster.height : 1;
   const fitWidth = Math.max(160, Math.min(previewSize.w, narrow ? Infinity : Math.max(200, previewSize.h) * stageAspect));
   const stageWidth = Math.round((fitWidth * zoom) / 100);
+  // Switching between the puzzle and its solution keeps the same frame, so it never needs a new zoom.
+  const PAPER_PAD = 14;
+  const paperFit = Math.max(
+    160,
+    Math.min(previewSize.w - 2 * PAPER_PAD, narrow || !paperAspect ? Infinity : Math.max(200, previewSize.h - 2 * PAPER_PAD) * paperAspect),
+  );
+  const paperWidth = Math.round((paperFit * zoom) / 100) + 2 * PAPER_PAD;
 
   return (
     <div className="editor" data-pane={pane}>
@@ -964,13 +1015,13 @@ export function Editor({ id }: { id: string | null }) {
                 {busy && <span className="busy">{e_.updating}</span>}
               </span>
               <div className="zoom-stepper" role="group" aria-label={e_.zoom}>
-                <button className="btn ghost icon-only" onClick={() => zoomOut && setZoom(zoomOut)} disabled={!zoomOut} aria-label={e_.zoomOut}>
+                <button className="btn ghost icon-only" onClick={() => zoomOut && zoomTo(zoomOut)} disabled={!zoomOut} aria-label={e_.zoomOut}>
                   <IconMinus size={16} />
                 </button>
-                <button className="zoom-value" onClick={() => setZoom(100)} title={e_.resetZoom}>
+                <button className="zoom-value" onClick={() => zoomTo(100)} title={e_.resetZoom}>
                   {zoom}%
                 </button>
-                <button className="btn ghost icon-only" onClick={() => zoomIn && setZoom(zoomIn)} disabled={!zoomIn} aria-label={e_.zoomIn}>
+                <button className="btn ghost icon-only" onClick={() => zoomIn && zoomTo(zoomIn)} disabled={!zoomIn} aria-label={e_.zoomIn}>
                   <IconPlus size={16} />
                 </button>
               </div>
@@ -1045,7 +1096,7 @@ export function Editor({ id }: { id: string | null }) {
                   onEdits={setEdits}
                 />
               ) : (
-                <div className="preview-inner" style={{ width: `${zoom}%` }}>
+                <div className="preview-inner" style={{ width: paperWidth, padding: PAPER_PAD }}>
                   <PuzzleSvg puzzle={puzzle} solution={view === 'solution'} marks={analysis?.ambiguous} />
                 </div>
               )}
