@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { MosaicRecord, Orientation, PaperSize } from '../types';
 import { getMosaic } from '../lib/db';
+import { decodePuzzle } from '../lib/share';
 import { MODE_BY_ID, editorPath } from '../lib/modes';
 import { href } from '../router';
 import { IconArrowLeft, IconInfo, IconPrinter, ModeChip } from './Icons';
@@ -17,17 +18,30 @@ function readPref<T extends string>(key: string, fallback: T): T {
   }
 }
 
-export function PrintView({ id }: { id: string }) {
+/** What a sheet needs: a saved mosaic, or a puzzle that arrived in a share link. */
+type Printable = Pick<MosaicRecord, 'title' | 'mode' | 'puzzle'> & { id: string | null };
+
+export function PrintView({ id, code }: { id: string | null; code: string | null }) {
   const t = useT();
-  const [record, setRecord] = useState<MosaicRecord | null | undefined>(undefined);
+  const [record, setRecord] = useState<Printable | null | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
   const [paper, setPaper] = useState<PaperSize>(() => readPref('mosaica.paper', 'A4'));
   const [orientation, setOrientation] = useState<Orientation | 'auto'>('auto');
   const [includeSolution, setIncludeSolution] = useState(true);
   const [showRules, setShowRules] = useState(true);
 
   useEffect(() => {
-    getMosaic(id).then((r) => setRecord(r ?? null));
-  }, [id]);
+    if (id) getMosaic(id).then((r) => setRecord(r ?? null));
+    else if (code)
+      decodePuzzle(code).then(
+        (shared) => setRecord({ ...shared, id: null }),
+        (e: unknown) => {
+          setError(e instanceof Error ? e.message : String(e));
+          setRecord(null);
+        },
+      );
+    else setRecord(null);
+  }, [id, code]);
 
   useEffect(() => {
     try {
@@ -42,6 +56,7 @@ export function PrintView({ id }: { id: string }) {
     return (
       <div className="page narrow">
         <h1>{t.print.notFound}</h1>
+        {error && <p className="muted">{error}</p>}
         <a href={href('/')}>{t.backToMosaics}</a>
       </div>
     );
@@ -57,8 +72,8 @@ export function PrintView({ id }: { id: string }) {
     <div className="print-layout">
       <aside className="print-panel no-print" aria-label={t.print.options}>
         <div className="print-panel-body">
-          <a className="back-link" href={href(editorPath(record.mode, record.id))}>
-            <IconArrowLeft size={16} /> {t.print.backToEditor}
+          <a className="back-link" href={href(record.id ? editorPath(record.mode, record.id) : `/play?p=${code}`)}>
+            <IconArrowLeft size={16} /> {record.id ? t.print.backToEditor : t.print.backToShared}
           </a>
           <h1>{t.print.title}</h1>
           <p className="lead">

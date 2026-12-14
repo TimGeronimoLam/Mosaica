@@ -25,8 +25,8 @@ export function App() {
     page = <WhodunitEditor key={second ?? 'new'} id={second ?? null} />;
   } else if (first === 'play') {
     page = <PlayView key={second ?? route.query.get('p') ?? ''} id={second ?? null} code={second ? null : route.query.get('p')} />;
-  } else if (first === 'print' && second) {
-    page = <PrintView id={second} />;
+  } else if (first === 'print' && (second || route.query.get('p'))) {
+    page = <PrintView key={second ?? route.query.get('p') ?? ''} id={second ?? null} code={second ? null : route.query.get('p')} />;
     printMode = true;
   } else if (first === 'book') {
     page = <BookView key={second ?? 'new'} id={second ?? null} query={route.query} />;

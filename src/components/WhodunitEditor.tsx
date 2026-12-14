@@ -9,7 +9,8 @@ import { WHODUNIT_MAX, WHODUNIT_MIN, generateWhodunit, personLabels, whodunitGri
 import { randomSeed } from '../lib/rng';
 import { renderThumbnail } from '../lib/thumbnail';
 import { href, navigate } from '../router';
-import { IconChevronDown, IconCopy, IconEye, IconInfo, IconMinus, IconMore, IconPlus, IconPrinter, IconRedo, IconSave, IconShuffle, IconSliders, IconUndo, IconUpload, IconX, ModeChip } from './Icons';
+import { shareLink, shareUrl } from '../lib/share';
+import { IconChevronDown, IconCopy, IconEye, IconInfo, IconMinus, IconMore, IconPlus, IconPrinter, IconRedo, IconSave, IconShare, IconShuffle, IconSliders, IconUndo, IconUpload, IconX, ModeChip } from './Icons';
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
 import { Menu, MenuItem, Segmented, Slider } from './ui';
 import { tr, useT } from '../i18n';
@@ -63,6 +64,7 @@ export function WhodunitEditor({ id }: { id: string | null }) {
   const w = t.whodunit;
   const [loading, setLoading] = useState(!!id);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const history = useHistory<Doc>(newDoc);
   const doc = history.present;
@@ -258,6 +260,19 @@ export function WhodunitEditor({ id }: { id: string | null }) {
     if (recId) navigate(`/print/${recId}`);
   };
 
+  // Saves first, so the link and the gallery hold the same case.
+  const share = async () => {
+    const recId = dirty || !id ? await save() : id;
+    const rec = recId ? await getMosaic(recId) : undefined;
+    if (!rec) return;
+    try {
+      const how = await shareLink(await shareUrl({ title: rec.title, mode: rec.mode, puzzle: rec.puzzle }), rec.title || t.untitled);
+      if (how !== 'cancelled') setNotice(how === 'shared' ? t.play.linkShared : t.play.linkCopied);
+    } catch {
+      setError(t.play.shareFailed);
+    }
+  };
+
   // Saves the current state, then opens a copy of it.
   const duplicate = async () => {
     const recId = dirty || !id ? await save() : id;
@@ -336,13 +351,16 @@ export function WhodunitEditor({ id }: { id: string | null }) {
             <IconSave size={17} />
             <span>{e_.save}</span>
           </button>
-          {id && (
-            <Menu label={e_.moreActions} triggerClassName="btn icon-only" trigger={<IconMore size={18} />}>
+          <Menu label={e_.moreActions} triggerClassName="btn icon-only" trigger={<IconMore size={18} />}>
+            <MenuItem icon={<IconShare size={16} />} onSelect={() => void share()}>
+              {t.play.share}
+            </MenuItem>
+            {id && (
               <MenuItem icon={<IconCopy size={16} />} onSelect={() => void duplicate()}>
                 {e_.duplicateTitle}
               </MenuItem>
-            </Menu>
-          )}
+            )}
+          </Menu>
           <button className="btn primary" onClick={() => void print()} disabled={saving}>
             <IconPrinter size={17} />
             <span>{e_.print}</span>
@@ -439,6 +457,14 @@ export function WhodunitEditor({ id }: { id: string | null }) {
           <div className="alert" role="alert">
             <span>{error}</span>
             <button className="link" onClick={() => setError(null)}>
+              {t.dismiss}
+            </button>
+          </div>
+        )}
+        {notice && (
+          <div className="alert info" role="status">
+            <span>{notice}</span>
+            <button className="link" onClick={() => setNotice(null)}>
               {t.dismiss}
             </button>
           </div>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FillAPixPuzzle, PixelGrid } from '../types';
 import { generateNonogram } from '../lib/modes/nonogram';
 import { generateColorByCode } from '../lib/modes/colorByCode';
+import { generateWhodunit } from '../lib/modes/whodunit';
 import { CROSS, UNSET, applyStroke, isSolved, lineCells, mistakes, newGame, progress, satisfiedLines, settledClues, startStroke } from '../lib/play';
 import { decodePuzzle, encodePuzzle } from '../lib/share';
 
@@ -97,5 +98,17 @@ describe('share links', () => {
 
   it('rejects a damaged link', async () => {
     await expect(decodePuzzle('not-a-real-link')).rejects.toThrow();
+  });
+
+  it('leaves whodunit portraits out of the link but keeps the case', async () => {
+    const photo = 'data:image/jpeg;base64,' + 'A'.repeat(20_000);
+    const puzzle = generateWhodunit({ size: 5, difficulty: 'normal', seed: 4, people: [{ name: 'Ada', photo }, { name: 'Bo', photo }] });
+    const code = await encodePuzzle({ title: 'Case', mode: 'whodunit', puzzle });
+    expect(code.length).toBeLessThan(4000);
+    const back = await decodePuzzle(code);
+    if (back.puzzle.kind !== 'whodunit') throw new Error('kind');
+    expect(back.puzzle.people.map((x) => x.name)).toEqual(puzzle.people.map((x) => x.name));
+    expect(back.puzzle.people.every((x) => !x.photo)).toBe(true);
+    expect(back.puzzle.solution).toEqual(puzzle.solution);
   });
 });
