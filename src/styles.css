@@ -2193,7 +2193,10 @@ input[type='range']:focus-visible::-moz-range-thumb {
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
-  overflow: hidden;
+}
+
+.book-list li:first-child {
+  border-radius: 11px 11px 0 0;
 }
 
 .book-list li {
@@ -2213,6 +2216,11 @@ input[type='range']:focus-visible::-moz-range-thumb {
 
 .book-list li:last-child {
   border-bottom: none;
+  border-radius: 0 0 11px 11px;
+}
+
+.book-list li:only-child {
+  border-radius: 11px;
 }
 
 .book-list label {
@@ -2255,16 +2263,64 @@ input[type='range']:focus-visible::-moz-range-thumb {
   font-size: 0.78rem;
 }
 
-.book-list-actions {
-  display: flex;
-  gap: 2px;
-  flex: none;
+/* ---------- Drag-and-drop lists ---------- */
+
+.sort-list > li {
+  position: relative;
 }
 
-.book-list-actions .btn {
-  width: 30px;
-  height: 30px;
+.sort-list.is-sorting {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grabbing;
+}
+
+.sort-list.is-sorting > li.sort-shifting {
+  transition: transform 0.16s ease;
+}
+
+.sort-list > li.sort-dragging {
+  z-index: 5;
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg), 0 0 0 2px var(--accent);
+  cursor: grabbing;
+}
+
+.sort-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 40px;
+  margin: -4px -2px -4px 0;
+  border: 0;
   border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.sort-handle:hover {
+  color: var(--ink);
+  background: var(--bg-deep);
+}
+
+.sort-handle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.sort-list.is-sorting .sort-handle {
+  cursor: grabbing;
+}
+
+@media (pointer: coarse) {
+  .sort-handle {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 /* ---------- Printed sheets ---------- */
