@@ -5,7 +5,8 @@ import { deleteBook, getBook, newId, putBook } from '../lib/db';
 import { MODES } from '../lib/modes';
 import { href, navigate } from '../router';
 import { Logo } from './Header';
-import { IconArrowDown, IconArrowLeft, IconArrowUp, IconBook, IconInfo, IconPlus, IconPrinter, IconSave, IconTrash } from './Icons';
+import { IconArrowLeft, IconBook, IconGrip, IconInfo, IconPlus, IconPrinter, IconSave, IconTrash } from './Icons';
+import { moveItem, useSortable } from './Sortable';
 import { PrintRoot, PuzzleSheet, Sheet, SheetFooter } from './Sheet';
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
 import { Segmented, Toggle } from './ui';
@@ -172,17 +173,7 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
   }, [book, dirty]);
 
   const set = <K extends keyof BookOptions>(k: K, v: BookOptions[K]) => setOpts((o) => ({ ...o, [k]: v }));
-  const move = (id: string, dir: -1 | 1) => {
-    setOrder((o) => {
-      if (!o) return o;
-      const i = o.indexOf(id);
-      const j = i + dir;
-      if (i < 0 || j < 0 || j >= o.length) return o;
-      const next = o.slice();
-      [next[i], next[j]] = [next[j], next[i]];
-      return next;
-    });
-  };
+  const sortable = useSortable(order?.length ?? 0, (from, to) => setOrder((o) => (o ? moveItem(o, from, to) : o)));
   const toggle = (id: string) =>
     setSelected((s) => {
       const next = new Set(s);
@@ -331,13 +322,13 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
               )}
             </div>
             {mosaics.length > 0 && (
-              <ul className="book-list">
+              <ul className={`book-list sort-list${sortable.dragging ? ' is-sorting' : ''}`} ref={sortable.listRef}>
                 {(order ?? []).map((id, i) => {
                   const m = byId.get(id);
                   if (!m) return null;
                   const title = m.title || t.untitled;
                   return (
-                    <li key={id} className={selected?.has(id) ? 'on' : ''}>
+                    <li key={id} {...sortable.itemProps(i)} className={`${selected?.has(id) ? 'on' : ''} ${sortable.itemProps(i).className}`}>
                       <label>
                         <input type="checkbox" checked={!!selected?.has(id)} onChange={() => toggle(id)} />
                         <img src={m.thumbnail} alt="" />
@@ -346,14 +337,9 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
                           <span className="book-list-mode">{t.modes[m.mode].name}</span>
                         </span>
                       </label>
-                      <span className="book-list-actions">
-                        <button className="btn ghost icon-only" aria-label={b.moveUpTitle(title)} title={b.moveUp} onClick={() => move(id, -1)} disabled={i === 0}>
-                          <IconArrowUp size={16} />
-                        </button>
-                        <button className="btn ghost icon-only" aria-label={b.moveDownTitle(title)} title={b.moveDown} onClick={() => move(id, 1)} disabled={i === (order?.length ?? 0) - 1}>
-                          <IconArrowDown size={16} />
-                        </button>
-                      </span>
+                      <button className="sort-handle" {...sortable.handleProps(i)} aria-label={b.reorderTitle(title, i + 1, order?.length ?? 0)} title={b.reorder}>
+                        <IconGrip size={18} />
+                      </button>
                     </li>
                   );
                 })}

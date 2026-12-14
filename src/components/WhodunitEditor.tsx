@@ -10,9 +10,10 @@ import { randomSeed } from '../lib/rng';
 import { renderThumbnail } from '../lib/thumbnail';
 import { href, navigate } from '../router';
 import { shareLink, shareUrl } from '../lib/share';
-import { IconChevronDown, IconCopy, IconEye, IconInfo, IconMinus, IconMore, IconPlus, IconPrinter, IconRedo, IconSave, IconShare, IconShuffle, IconSliders, IconUndo, IconUpload, IconX, ModeChip } from './Icons';
+import { IconChevronDown, IconCopy, IconGrip, IconEye, IconInfo, IconMinus, IconMore, IconPlus, IconPrinter, IconRedo, IconSave, IconShare, IconShuffle, IconSliders, IconUndo, IconUpload, IconX, ModeChip } from './Icons';
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
 import { Menu, MenuItem, Segmented, Slider } from './ui';
+import { moveItem, useSortable } from './Sortable';
 import { tr, useT } from '../i18n';
 
 /** Everything undo/redo covers. `people` always holds the largest cast, so shrinking the flat keeps the photos. */
@@ -146,6 +147,11 @@ export function WhodunitEditor({ id }: { id: string | null }) {
 
   const setPerson = (i: number, patch: Partial<WhodunitPerson>, mergeKey: string | null = null) =>
     setDoc((prev) => ({ ...prev, people: prev.people.map((p, j) => (j === i ? { ...p, ...patch } : p)) }), mergeKey);
+
+  // Dragging someone to the top makes them the victim; the case itself stays the same.
+  const sortable = useSortable(puzzle.people.length, (from, to) =>
+    setDoc((prev) => ({ ...prev, people: [...moveItem(withPeople(prev.size, prev.people), from, to), ...prev.people.slice(prev.size)] })),
+  );
 
   /** Hand out photos to the people who have none: suspects first, the victim last. Grows the flat if they do not fit. */
   const addPhotos = async (files: File[]) => {
@@ -391,11 +397,11 @@ export function WhodunitEditor({ id }: { id: string | null }) {
             <span>{dragOver ? w.dropPhotos : w.addPhotos}</span>
           </button>
           <p className="hint">{w.photosHint}</p>
-          <ul className="people-list">
+          <ul className={`people-list sort-list${sortable.dragging ? ' is-sorting' : ''}`} ref={sortable.listRef}>
             {puzzle.people.map((person, i) => {
               const shown = person.name.trim() || labels[i];
               return (
-                <li key={i} className="person-row">
+                <li key={i} {...sortable.itemProps(i)} className={`person-row ${sortable.itemProps(i).className}`}>
                   <button
                     className={`person-photo ${person.photo ? 'has-photo' : ''}`}
                     onClick={() => {
@@ -416,6 +422,9 @@ export function WhodunitEditor({ id }: { id: string | null }) {
                       <IconX size={16} />
                     </button>
                   )}
+                  <button className="sort-handle" {...sortable.handleProps(i)} aria-label={w.reorderTitle(shown, role(i))} title={w.reorder}>
+                    <IconGrip size={18} />
+                  </button>
                 </li>
               );
             })}
