@@ -387,6 +387,13 @@ export const de: Messages = {
       unknown: 'Das Rätsel ist zu groß für eine schnelle Prüfung.',
     },
     checkCells: (n) => ` · ${n} Kästchen`,
+    oneAnswer: 'Eine Lösung',
+    oneAnswerTitle: {
+      fillapix: 'Ein Logik-Löser hat es geprüft: Die Hinweise führen ohne Raten genau zu diesem Bild.',
+      logipix: 'Ein Logik-Löser hat es geprüft: Jeder Pfad und welche Zahlen zusammengehören, folgt aus den Hinweisen.',
+      labymage: 'Das Labyrinth hat genau einen Weg vom Start zum Ziel.',
+      whodunit: 'Gegen jeden möglichen Grundriss geprüft: Die Aussagen passen auf genau einen und führen zu genau einem Täter.',
+    },
   },
 
   play: {
