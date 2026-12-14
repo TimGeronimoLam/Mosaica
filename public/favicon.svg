@@ -1,7 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="#1f2430"/>
-  <rect x="5" y="5" width="10" height="10" rx="1.5" fill="#ef476f"/>
-  <rect x="17" y="5" width="10" height="10" rx="1.5" fill="#ffd166"/>
-  <rect x="5" y="17" width="10" height="10" rx="1.5" fill="#06d6a0"/>
-  <rect x="17" y="17" width="10" height="10" rx="1.5" fill="#118ab2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37">
+  <rect width="37" height="37" rx="8" fill="#1d2230"/>
+  <rect x="4" y="4" width="5" height="5" rx="1.2" fill="#ef5b3a"/>
+  <rect x="10" y="4" width="5" height="5" rx="1.2" fill="#262c3a"/>
+  <rect x="16" y="4" width="5" height="5" rx="1.2" fill="#262c3a"/>
+  <rect x="22" y="4" width="5" height="5" rx="1.2" fill="#262c3a"/>
+  <rect x="28" y="4" width="5" height="5" rx="1.2" fill="#1784b8"/>
+  <rect x="4" y="10" width="5" height="5" rx="1.2" fill="#ef5b3a"/>
+  <rect x="10" y="10" width="5" height="5" rx="1.2" fill="#f59e2c"/>
+  <rect x="16" y="10" width="5" height="5" rx="1.2" fill="#262c3a"/>
+  <rect x="22" y="10" width="5" height="5" rx="1.2" fill="#21b38a"/>
+  <rect x="28" y="10" width="5" height="5" rx="1.2" fill="#1784b8"/>
+  <rect x="4" y="16" width="5" height="5" rx="1.2" fill="#ef5b3a"/>
+  <rect x="10" y="16" width="5" height="5" rx="1.2" fill="#262c3a"/>
+  <rect x="16" y="16" width="5" height="5" rx="1.2" fill="#f6c343"/>
+  <rect x="22" y="16" width="5" height="5" rx="1.2" fill="#262c3a"/>
+  <rect x="28" y="16" width="5" height="5" rx="1.2" fill="#1784b8"/>
+  <rect x="4" y="22" width="5" height="5" rx="1.2" fill="#ef5b3a"/>
+  <rect x="10" y="22" width="5" height="5" rx="1.2" fill="#262c3a"/>
+  <rect x="16" y="22" width="5" height="5" rx="1.2" fill="#262c3a"/>
+  <rect x="22" y="22" width="5" height="5" rx="1.2" fill="#262c3a"/>
+  <rect x="28" y="22" width="5" height="5" rx="1.2" fill="#1784b8"/>
+  <rect x="4" y="28" width="5" height="5" rx="1.2" fill="#ef5b3a"/>
+  <rect x="10" y="28" width="5" height="5" rx="1.2" fill="#262c3a"/>
+  <rect x="16" y="28" width="5" height="5" rx="1.2" fill="#262c3a"/>
+  <rect x="22" y="28" width="5" height="5" rx="1.2" fill="#262c3a"/>
+  <rect x="28" y="28" width="5" height="5" rx="1.2" fill="#1784b8"/>
 </svg>
