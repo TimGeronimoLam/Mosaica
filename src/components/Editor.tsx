@@ -558,11 +558,9 @@ export function Editor({ id }: { id: string | null }) {
                   {t.play.play}
                 </MenuItem>
               )}
-              {puzzle && isPlayable(puzzle) && (
-                <MenuItem icon={<IconShare size={16} />} onSelect={() => void share()}>
-                  {t.play.share}
-                </MenuItem>
-              )}
+              <MenuItem icon={<IconShare size={16} />} onSelect={() => void share()}>
+                {t.play.share}
+              </MenuItem>
               {id && (
                 <MenuItem icon={<IconCopy size={16} />} onSelect={() => void duplicate()}>
                   {e_.duplicateTitle}

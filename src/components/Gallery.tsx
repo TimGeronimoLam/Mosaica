@@ -209,11 +209,9 @@ export function Gallery() {
                         <span className="btn-label">{g.print}</span>
                       </a>
                       <Menu label={g.moreActions(title)} trigger={<IconMore />}>
-                        {isPlayable(m.puzzle) && (
-                          <MenuItem icon={<IconShare size={16} />} onSelect={() => void shareOne(m)}>
-                            {t.play.share}
-                          </MenuItem>
-                        )}
+                        <MenuItem icon={<IconShare size={16} />} onSelect={() => void shareOne(m)}>
+                          {t.play.share}
+                        </MenuItem>
                         <MenuItem icon={<IconCopy size={16} />} onSelect={() => void duplicate(m)}>
                           {g.duplicate}
                         </MenuItem>

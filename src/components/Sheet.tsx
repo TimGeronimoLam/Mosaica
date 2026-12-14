@@ -61,7 +61,7 @@ export function PuzzleSheet({
   showRules,
   page,
 }: {
-  record: MosaicRecord;
+  record: Pick<MosaicRecord, 'title' | 'mode' | 'puzzle'>;
   number?: number;
   solution: boolean;
   showRules: boolean;

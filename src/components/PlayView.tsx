@@ -23,6 +23,7 @@ import {
 import { decodePuzzle, shareLink, shareUrl } from '../lib/share';
 import { contrastText, darken, hexLuminance } from '../lib/color';
 import { href, navigate } from '../router';
+import { PuzzleSvg } from './PuzzleSvg';
 import { useT, type Messages } from '../i18n';
 import { IconArrowLeft, IconCheck, IconMinus, IconMore, IconPencil, IconPlus, IconPrinter, IconRedo, IconShare, IconUndo, IconX, ModeChip } from './Icons';
 import { Menu, MenuItem } from './ui';
@@ -34,6 +35,8 @@ interface Loaded {
   puzzle: Puzzle;
   /** The saved mosaic it comes from, or null for a shared link. */
   id: string | null;
+  /** The share link's payload, when it came from one. */
+  code: string | null;
 }
 
 /** A short, stable fingerprint of a puzzle, so saved progress is never applied to a changed puzzle. */
@@ -43,6 +46,8 @@ function fingerprint(p: PlayablePuzzle): string {
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
   return (h >>> 0).toString(36);
 }
+
+const printPath = (data: Loaded) => (data.id ? `/print/${data.id}` : `/print?p=${data.code}`);
 
 export function PlayView({ id, code }: { id: string | null; code: string | null }) {
   const t = useT();
@@ -58,10 +63,10 @@ export function PlayView({ id, code }: { id: string | null; code: string | null 
         if (id) {
           const rec = await getMosaic(id);
           if (!rec) throw new Error(t.play.notFound);
-          if (!cancelled) setData({ title: rec.title, mode: rec.mode, puzzle: rec.puzzle, id });
+          if (!cancelled) setData({ title: rec.title, mode: rec.mode, puzzle: rec.puzzle, id, code: null });
         } else if (code) {
           const shared = await decodePuzzle(code);
-          if (!cancelled) setData({ ...shared, id: null });
+          if (!cancelled) setData({ ...shared, id: null, code });
         } else throw new Error(t.play.badLink);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));
@@ -79,13 +84,18 @@ export function PlayView({ id, code }: { id: string | null; code: string | null 
       <div className="page narrow">
         <h1>{error ? t.play.shared : data?.title || t.untitled}</h1>
         <p className="muted">{error ?? t.play.notPlayable}</p>
+        {data && !error && (
+          <div className="paper-preview">
+            <PuzzleSvg puzzle={data.puzzle} />
+          </div>
+        )}
         <p className="page-actions-row">
-          {data?.id && (
-            <a className="btn" href={href(`/print/${data.id}`)}>
+          {data && !error && (
+            <a className="btn primary" href={href(printPath(data))}>
               <IconPrinter size={16} /> {t.play.print}
             </a>
           )}
-          <a className="btn primary" href={href('/')}>
+          <a className={data && !error ? 'btn' : 'btn primary'} href={href('/')}>
             {t.backToMosaics}
           </a>
         </p>
@@ -584,11 +594,9 @@ function Game({ data, puzzle: p }: { data: Loaded; puzzle: PlayablePuzzle }) {
             <MenuItem icon={<IconShare size={16} />} onSelect={() => void share()}>
               {pl.share}
             </MenuItem>
-            {data.id && (
-              <MenuItem icon={<IconPrinter size={16} />} onSelect={() => navigate(`/print/${data.id}`)}>
-                {pl.print}
-              </MenuItem>
-            )}
+            <MenuItem icon={<IconPrinter size={16} />} onSelect={() => navigate(printPath(data))}>
+              {pl.print}
+            </MenuItem>
             {data.id && (
               <MenuItem icon={<IconPencil size={16} />} onSelect={() => navigate(editorPath(data.mode, data.id!))}>
                 {pl.editPuzzle}

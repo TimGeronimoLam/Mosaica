@@ -40,7 +40,9 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
 }
 
 export async function encodePuzzle(shared: SharedPuzzle): Promise<string> {
-  const payload: Payload = { v: 1, t: shared.title, m: shared.mode, p: shared.puzzle };
+  // Portraits would make a whodunit link enormous; the shared case uses lettered tokens instead.
+  const puzzle = shared.puzzle.kind === 'whodunit' ? { ...shared.puzzle, people: shared.puzzle.people.map(({ name }) => ({ name })) } : shared.puzzle;
+  const payload: Payload = { v: 1, t: shared.title, m: shared.mode, p: puzzle };
   const json = new TextEncoder().encode(JSON.stringify(payload));
   return toBase64Url(await pipe(json, new CompressionStream('deflate-raw')));
 }
