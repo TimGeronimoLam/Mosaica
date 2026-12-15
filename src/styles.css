@@ -243,6 +243,26 @@ p {
   box-shadow: var(--shadow-sm), 0 0 0 1px var(--line);
 }
 
+.lang-toggle {
+  display: none;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.lang-toggle:hover {
+  color: var(--ink);
+}
+
 /* ---------- Buttons ---------- */
 
 .btn {
@@ -3114,10 +3134,16 @@ input[type='range']:focus-visible::-moz-range-thumb {
   font-variant-numeric: tabular-nums;
 }
 
-.play-hint {
+.play .play-rules {
   margin: 0;
-  font-size: 0.82rem;
-  text-align: center;
+}
+
+.play-rules .play-controls {
+  color: var(--muted);
+}
+
+.play-rules p + p {
+  margin-top: -4px;
 }
 
 .play-toasts {
@@ -3318,6 +3344,7 @@ input[type='range']:focus-visible::-moz-range-thumb {
     width: 100%;
     flex-wrap: nowrap;
     overflow-x: auto;
+    gap: 4px;
   }
 
   .play-actions {
@@ -3476,9 +3503,24 @@ input[type='range']:focus-visible::-moz-range-thumb {
     gap: 6px;
   }
 
-  .lang-switch button {
-    min-width: 0;
-    padding: 6px 6px;
+  .lang-switch {
+    display: none;
+  }
+
+  .lang-toggle {
+    display: block;
+  }
+
+  /* The nav takes the room between the logo and the language button, its links spread evenly. */
+  .header .nav {
+    flex: 1;
+    max-width: 340px;
+  }
+
+  .nav-link {
+    flex: 1;
+    justify-content: center;
+    min-height: 36px;
   }
 
   /* Keep the full label for screen readers; show the short one. */

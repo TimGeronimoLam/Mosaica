@@ -1,10 +1,10 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import type { WhodunitPuzzle } from '../../types';
-import { clashes, freshWhodunit, misplaced, place, toggleCross, validWhodunitState, whodunitSolved, type WhodunitState } from '../../lib/games/whodunit';
+import { clashes, freshWhodunit, misplaced, place, toggleCross, toggleNote, validWhodunitState, whodunitSolved, type WhodunitState } from '../../lib/games/whodunit';
 import { personLabels } from '../../lib/modes/whodunit';
 import { useT } from '../../i18n';
-import { IconCheck, IconX } from '../Icons';
-import { BOARD, BX, BY, Token, W, WhodunitSvg, clueText, whodunitBoardHeight } from '../svg/Whodunit';
+import { IconCheck, IconPencil, IconX } from '../Icons';
+import { BOARD, BX, BY, Token, W, WhodunitSvg, clueText, whodunitBoardHeight, whodunitRules } from '../svg/Whodunit';
 import { PlayFrame, ToolButton, formatTime, type Loaded } from './Frame';
 import { fingerprint, usePlaySession } from './session';
 import { useBoardGestures } from './gestures';
@@ -34,6 +34,8 @@ export function WhodunitGame({ data, puzzle: p }: { data: Loaded; puzzle: Whodun
   const s = session.state;
   const [tool, setTool] = useState(() => Math.max(0, s.at.indexOf(-1)));
   const [checked, setChecked] = useState<number[] | null>(null);
+  // With notes on, tapping a square pencils the chosen person in ("could be here") instead of placing them.
+  const [noting, setNoting] = useState(false);
 
   const H = whodunitBoardHeight(p, t);
   const scroller = useRef<HTMLDivElement>(null);
@@ -52,6 +54,10 @@ export function WhodunitGame({ data, puzzle: p }: { data: Loaded; puzzle: Whodun
     const before = session.current();
     if (tool === CROSS) {
       session.commit(before, toggleCross(before, c));
+      return;
+    }
+    if (noting) {
+      session.commit(before, toggleNote(before, tool, c));
       return;
     }
     const after = place(before, tool, c);
@@ -133,6 +139,7 @@ export function WhodunitGame({ data, puzzle: p }: { data: Loaded; puzzle: Whodun
       session={session as never}
       pct={Math.round((placedCount / p.people.length) * 100)}
       hint={pl.hintWhodunit}
+      rules={whodunitRules(p, t)}
       scroller={scroller}
       onCheck={check}
       onZoom={zoomBy}
@@ -155,6 +162,11 @@ export function WhodunitGame({ data, puzzle: p }: { data: Loaded; puzzle: Whodun
               <IconX size={16} />
             </span>
           </ToolButton>
+          <ToolButton on={noting} label={pl.notes} onClick={() => setNoting((v) => !v)} compact className="play-toggle">
+            <span className="play-swatch" aria-hidden="true">
+              <IconPencil size={16} />
+            </span>
+          </ToolButton>
         </>
       }
     >
@@ -168,6 +180,26 @@ export function WhodunitGame({ data, puzzle: p }: { data: Loaded; puzzle: Whodun
             strokeLinecap="round"
           />
         ))}
+        {(s.notes ?? []).map(([c, who]) => {
+          if (s.at.includes(c)) return null;
+          // Each person has a fixed spot in the square, like pencil marks in a sudoku.
+          const k = Math.ceil(Math.sqrt(p.people.length));
+          const sub = (cell * 0.86) / k;
+          return (
+            <text
+              key={`n${c}-${who}`}
+              x={x0(c) + cell * 0.07 + sub * ((who % k) + 0.5)}
+              y={y0(c) + cell * 0.07 + sub * (Math.floor(who / k) + 0.5)}
+              fontSize={sub * 0.78}
+              fontWeight={600}
+              fill="#2f6db5"
+              textAnchor="middle"
+              dominantBaseline="central"
+            >
+              {labels[who]}
+            </text>
+          );
+        })}
         {s.at.map((c, who) =>
           c < 0 ? null : (
             <g key={who}>

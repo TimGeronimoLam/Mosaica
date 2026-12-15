@@ -4,7 +4,7 @@ import { defaultSettings, generatePuzzle, MODE_BY_ID } from '../lib/modes';
 import { isComplete, logipixClues, logipixProgress, logipixSolved, stepPath, stepsBetween, wrongPaths } from '../lib/games/logipix';
 import { mazeEnd, mazeSolved, mazeStart, offRoute, routeTo } from '../lib/games/labymage';
 import { dotList, joinedLines } from '../lib/games/dots';
-import { clashes, freshWhodunit, misplaced, place, toggleCross, whodunitSolved } from '../lib/games/whodunit';
+import { clashes, freshWhodunit, misplaced, place, toggleCross, toggleNote, validWhodunitState, whodunitSolved } from '../lib/games/whodunit';
 
 const W = 16;
 const H = 12;
@@ -151,6 +151,25 @@ describe('Whodunit on screen', () => {
     s = place(s, 1, 0);
     expect(s.crosses).toEqual([]);
     expect(place(s, 1, 0).at[1]).toBe(-1);
+  });
+
+  it('pencils people in and out, and a cross rubs out the square', () => {
+    let s = toggleNote(toggleNote(freshWhodunit(p), 1, 3), 2, 3);
+    expect(s.notes).toEqual([
+      [3, 1],
+      [3, 2],
+    ]);
+    expect(validWhodunitState(p)(s)).toBe(true);
+    s = toggleNote(s, 1, 3);
+    expect(s.notes).toEqual([[3, 2]]);
+    s = toggleCross(s, 3);
+    expect(s.notes).toEqual([]);
+    s = toggleNote(s, 2, 3);
+    expect(s.crosses).toEqual([]);
+    // Placing someone keeps the marks, so moving them again doesn't lose the working.
+    expect(place(s, 2, 3).notes).toEqual([[3, 2]]);
+    expect(validWhodunitState(p)({ ...s, notes: [[3, 99]] })).toBe(false);
+    expect(validWhodunitState(p)({ at: s.at, crosses: [] })).toBe(true);
   });
 
   it('flags people sharing a row', () => {

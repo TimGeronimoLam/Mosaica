@@ -10,6 +10,8 @@ export function Header() {
   const route = useRoute();
   const { t, lang, setLang } = useI18n();
   const first = route.segments[0] ?? '';
+  const current = LANGS.find((l) => l.value === lang) ?? LANGS[0];
+  const next = LANGS[(LANGS.indexOf(current) + 1) % LANGS.length];
   const link = (path: string, icon: ReactNode, full: string, short: string, active: boolean) => (
     <a
       className={active ? 'nav-link active' : 'nav-link'}
@@ -48,6 +50,10 @@ export function Header() {
           </button>
         ))}
       </div>
+      {/* Phones get one button that switches to the other language. */}
+      <button type="button" className="lang-toggle" lang={next.value} aria-label={`${t.language}: ${next.name}`} data-tip={next.name} onClick={() => setLang(next.value)}>
+        {current.label}
+      </button>
     </header>
   );
 }

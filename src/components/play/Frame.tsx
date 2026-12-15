@@ -1,11 +1,11 @@
-import { useEffect, type ReactNode, type RefObject } from 'react';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import type { ModeId, Puzzle } from '../../types';
 import { MODE_BY_ID, editorPath } from '../../lib/modes';
 import { shareLink, shareUrl } from '../../lib/share';
 import { recordSolved } from '../../lib/progress';
 import { href, navigate } from '../../router';
 import { useT } from '../../i18n';
-import { IconArrowLeft, IconCheck, IconMinus, IconMore, IconPencil, IconPlus, IconPrinter, IconRedo, IconShare, IconUndo, IconX, ModeChip } from '../Icons';
+import { IconArrowLeft, IconCheck, IconChevronDown, IconInfo, IconMinus, IconMore, IconPencil, IconPlus, IconPrinter, IconRedo, IconShare, IconUndo, IconX, ModeChip } from '../Icons';
 import { Menu, MenuItem } from '../ui';
 import type { PlaySession } from './session';
 
@@ -53,6 +53,7 @@ export function PlayFrame({
   session,
   pct,
   hint,
+  rules,
   scroller,
   tools,
   status,
@@ -68,6 +69,8 @@ export function PlayFrame({
   session: PlaySession<unknown>;
   pct: number;
   hint: string;
+  /** The rules, when they depend on the puzzle (a whodunit names its seats). Defaults to the mode's rules. */
+  rules?: string;
   scroller: RefObject<HTMLDivElement | null>;
   tools?: ReactNode;
   /** A short live status for the toolbar, such as the next dot to find. */
@@ -92,6 +95,13 @@ export function PlayFrame({
     if (solved && data.id) recordSolved(data.id, data.puzzle, elapsed);
   }, [solved, elapsed, data.id, data.puzzle]);
 
+  // Open the first time a kind of puzzle is played, except on a phone, where it would push the board off screen.
+  const [rulesOpen, setRulesOpen] = useState(() => !rulesSeen(data.mode) && !window.matchMedia('(max-width: 719px)').matches);
+  useEffect(() => {
+    // Shown once by itself; after that it waits behind its line.
+    markRulesSeen(data.mode);
+  }, [data.mode]);
+
   return (
     <div className={`play ${solved ? 'is-solved' : ''}`}>
       <div className="play-head">
@@ -112,6 +122,16 @@ export function PlayFrame({
           </span>
         </div>
       </div>
+
+      <details className="rules play-rules" open={rulesOpen} onToggle={(e) => setRulesOpen(e.currentTarget.open)}>
+        <summary>
+          <IconInfo size={16} />
+          {t.sheet.howToPlay}
+          <IconChevronDown size={16} className="rules-chevron" />
+        </summary>
+        <p>{rules ?? t.modes[data.mode].rules}</p>
+        <p className="play-controls">{hint}</p>
+      </details>
 
       <div className="play-toasts">
         {celebrate && (
@@ -147,8 +167,6 @@ export function PlayFrame({
         </div>
         {aside}
       </div>
-
-      <p className="play-hint muted">{hint}</p>
 
       <div className="play-bar" role="toolbar" aria-label={pl.tool}>
         {tools && (
@@ -198,6 +216,25 @@ export function PlayFrame({
       </div>
     </div>
   );
+}
+
+const RULES_KEY = 'mosaica.rulesSeen';
+
+function rulesSeen(mode: ModeId): boolean {
+  try {
+    return (JSON.parse(localStorage.getItem(RULES_KEY) ?? '[]') as string[]).includes(mode);
+  } catch {
+    return false;
+  }
+}
+
+function markRulesSeen(mode: ModeId): void {
+  try {
+    const seen = JSON.parse(localStorage.getItem(RULES_KEY) ?? '[]') as string[];
+    if (!seen.includes(mode)) localStorage.setItem(RULES_KEY, JSON.stringify([...seen, mode]));
+  } catch {
+    /* ignore */
+  }
 }
 
 /** A toolbar button for picking a tool. */
