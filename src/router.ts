@@ -34,3 +34,6 @@ export function navigate(path: string): void {
 export function href(path: string): string {
   return `#${path.startsWith('/') ? path : `/${path}`}`;
 }
+
+/** Fired when the header link to the open page is clicked again. */
+export const RESTART_EVENT = 'mosaica:restart';

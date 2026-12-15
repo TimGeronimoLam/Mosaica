@@ -5,21 +5,28 @@ import { WhodunitEditor } from './components/WhodunitEditor';
 import { PrintView } from './components/PrintView';
 import { BookView } from './components/BookView';
 import { PlayView } from './components/PlayView';
-import { useRoute } from './router';
-import { Component, type ReactNode } from 'react';
+import { RESTART_EVENT, useRoute } from './router';
+import { Component, useEffect, useState, type ReactNode } from 'react';
 import { tr, useT } from './i18n';
 
 export function App() {
   const route = useRoute();
   const t = useT();
   const [first, second] = route.segments;
+  // Bumped when "New mosaic" is clicked on the new-mosaic page, so the editor starts over.
+  const [fresh, setFresh] = useState(0);
+  useEffect(() => {
+    const restart = () => setFresh((n) => n + 1);
+    window.addEventListener(RESTART_EVENT, restart);
+    return () => window.removeEventListener(RESTART_EVENT, restart);
+  }, []);
 
   let page: React.ReactNode;
   let printMode = false;
   if (!first) {
     page = <Gallery />;
   } else if (first === 'new') {
-    page = <Editor key="new" id={null} />;
+    page = <Editor key={`new-${fresh}`} id={null} />;
   } else if (first === 'edit' && second) {
     page = <Editor key={second} id={second} />;
   } else if (first === 'whodunit') {

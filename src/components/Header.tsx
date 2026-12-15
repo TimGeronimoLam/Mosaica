@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { href, useRoute } from '../router';
+import { href, RESTART_EVENT, useRoute } from '../router';
 import { LANGS, useI18n } from '../i18n';
 import { IconBook, IconMosaics, IconPlus } from './Icons';
 import { Logo } from './Logo';
@@ -11,7 +11,18 @@ export function Header() {
   const { t, lang, setLang } = useI18n();
   const first = route.segments[0] ?? '';
   const link = (path: string, icon: ReactNode, full: string, short: string, active: boolean) => (
-    <a className={active ? 'nav-link active' : 'nav-link'} href={href(path)} aria-current={active ? 'page' : undefined}>
+    <a
+      className={active ? 'nav-link active' : 'nav-link'}
+      href={href(path)}
+      aria-current={active ? 'page' : undefined}
+      onClick={(e) => {
+        // Following the link to the page already open does nothing; ask that page to start over instead.
+        if (route.path === path) {
+          e.preventDefault();
+          window.dispatchEvent(new Event(RESTART_EVENT));
+        }
+      }}
+    >
       {icon}
       <span className="nav-full">{full}</span>
       <span className="nav-short" aria-hidden="true">
