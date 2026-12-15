@@ -1,54 +1,56 @@
 /**
- * The Mosaica mark: an "M" drawn as a solved 5 × 5 nonogram, its strokes
- * shading from coral to blue like tiles in a mosaic.
+ * The Mosaica mark: a coral disc whose left half is smooth, like the photo
+ * that goes in, and whose right half is laid in tiles, like the puzzle that
+ * comes out. Drawn in a 100 × 100 box.
  */
-export const LOGO_ROWS = ['X...X', 'XX.XX', 'X.X.X', 'X...X', 'X...X'];
 
-/** Colour of each filled tile, by column: the M's left leg, its V, and its right leg. */
-const TILE: Record<string, string> = {
-  '0': '#ef5b3a',
-  '1': '#f59e2c',
-  '2': '#f6c343',
-  '3': '#21b38a',
-  '4': '#1784b8',
-};
+export const LOGO_CORAL = '#e4572e';
+export const LOGO_INK = '#1d2230';
+
+/** The smooth half: a half disc of radius 38 around (52, 50), with a small gap before the tiles. */
+export const LOGO_HALF = 'M48 12 A38 38 0 0 0 48 88 Z';
+
+/** The tiled half: a 3 × 6 grid of tiles, each laid where most of it lies inside the disc. */
+export const LOGO_TILES: { x: number; y: number; size: number }[] = (() => {
+  const cell = 38 / 3;
+  const out: { x: number; y: number; size: number }[] = [];
+  for (let j = 0; j < 6; j++) {
+    for (let i = 0; i < 3; i++) {
+      const x0 = 52 + i * cell;
+      const y0 = 12 + j * cell;
+      let inside = 0;
+      for (let a = 0; a < 4; a++) {
+        for (let b = 0; b < 4; b++) {
+          if (Math.hypot(x0 + ((a + 0.5) * cell) / 4 - 52, y0 + ((b + 0.5) * cell) / 4 - 50) <= 38) inside++;
+        }
+      }
+      if (inside >= 8) out.push({ x: x0 + 1, y: y0 + 1, size: cell - 2 });
+    }
+  }
+  return out;
+})();
 
 export interface LogoProps {
   size?: number;
   /** "tile" draws the mark on a dark rounded square, as the app icon does. */
   variant?: 'plain' | 'tile';
-  /** Show the empty squares of the grid (faintly). */
-  grid?: boolean;
   className?: string;
 }
 
-export function logoTiles(): { x: number; y: number; color: string | null }[] {
-  return LOGO_ROWS.flatMap((row, y) => row.split('').map((ch, x) => ({ x, y, color: ch === 'X' ? TILE[String(x)] : null })));
-}
-
-export function Logo({ size = 24, variant = 'plain', grid = true, className }: LogoProps) {
+export function Logo({ size = 24, variant = 'plain', className }: LogoProps) {
   const tile = variant === 'tile';
-  // 5 tiles of 5 units with 1-unit gaps = 29 units; the tile variant adds a 5-unit margin.
-  const inner = 29;
-  const pad = tile ? 6 : 0;
-  const box = inner + pad * 2;
+  // The tile variant shrinks the mark into the middle of a rounded square.
+  const box = tile ? 150 : 100;
+  const shift = tile ? 25 : 0;
   return (
     <svg className={`logo-mark ${className ?? ''}`} width={size} height={size} viewBox={`0 0 ${box} ${box}`} aria-hidden="true">
-      {tile && <rect width={box} height={box} rx={9} fill="#1d2230" />}
-      {logoTiles().map(({ x, y, color }) =>
-        color || grid ? (
-          <rect
-            key={`${x}-${y}`}
-            x={pad + x * 6}
-            y={pad + y * 6}
-            width={5}
-            height={5}
-            rx={1.2}
-            fill={color ?? (tile ? '#262c3a' : 'currentColor')}
-            opacity={color || tile ? 1 : 0.12}
-          />
-        ) : null,
-      )}
+      {tile && <rect width={box} height={box} rx={34} fill={LOGO_INK} />}
+      <g transform={shift ? `translate(${shift} ${shift})` : undefined} fill={LOGO_CORAL}>
+        <path d={LOGO_HALF} />
+        {LOGO_TILES.map((t) => (
+          <rect key={`${t.x}-${t.y}`} x={t.x} y={t.y} width={t.size} height={t.size} rx={2.4} />
+        ))}
+      </g>
     </svg>
   );
 }
