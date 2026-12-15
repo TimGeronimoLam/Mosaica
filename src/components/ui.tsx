@@ -119,7 +119,7 @@ export function Segmented<T extends string>({
   className,
 }: {
   value: T;
-  options: { value: T; label: ReactNode; icon?: ReactNode }[];
+  options: { value: T; label: ReactNode; icon?: ReactNode; title?: string }[];
   onChange: (v: T) => void;
   label: string;
   className?: string;
@@ -134,7 +134,7 @@ export function Segmented<T extends string>({
           aria-pressed={o.value === value}
           // Keeps a name when narrow layouts show only the icon.
           aria-label={typeof o.label === 'string' ? o.label : undefined}
-          title={typeof o.label === 'string' && o.icon ? o.label : undefined}
+          title={o.title ?? (typeof o.label === 'string' && o.icon ? o.label : undefined)}
           onClick={() => onChange(o.value)}
         >
           {o.icon}
@@ -155,6 +155,7 @@ export function Slider({
   step = 1,
   onChange,
   format,
+  hint,
 }: {
   label: string;
   value: number;
@@ -163,10 +164,12 @@ export function Slider({
   step?: number;
   onChange: (v: number) => void;
   format?: (v: number) => string;
+  /** What the setting does, as a tooltip. */
+  hint?: string;
 }) {
   const p = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0;
   return (
-    <label className="slider">
+    <label className="slider" title={hint}>
       <span className="slider-label">
         {label}
         <output>{format ? format(value) : value}</output>

@@ -6,16 +6,20 @@ import { findFaceDetails } from '../lib/ai/face';
 import { findSubject, SUBJECT_MODELS, type SubjectModel } from '../lib/ai/segment';
 import { LINEART_MODEL, traceOutlines } from '../lib/ai/lineart';
 import { apply, invert, multiply, scaleOf, scaling, type Affine } from '../lib/transform';
-import { IconBrush, IconCrop, IconInvert, IconSparkles, IconTrash, IconWand } from './Icons';
+import { IconBrush, IconCrop, IconEraser, IconEye, IconInvert, IconPencil, IconSparkles, IconTrash, IconWand } from './Icons';
 import { capture, Segmented, Slider } from './ui';
 import { useT } from '../i18n';
 
 /** Which mask the brush and wand paint: the removed background, or the detail to protect. */
 export type MaskLayer = 'background' | 'detail';
 
+/** What the photo view is for at the moment: each task shows only its own tools. */
+export type PhotoTask = 'crop' | 'background' | 'detail' | 'outlines';
+
 export interface PhotoTools {
-  tool: 'crop' | 'brush' | 'wand';
-  layer: MaskLayer;
+  task: PhotoTask;
+  /** How background and detail are painted. */
+  paint: 'brush' | 'wand';
   /** Brush and wand set the mask (remove background / mark detail) or clear it. */
   erase: boolean;
   /** Brush radius in grid cells. */
@@ -26,7 +30,7 @@ export interface PhotoTools {
   subjectModel: SubjectModel;
 }
 
-export const DEFAULT_PHOTO_TOOLS: PhotoTools = { tool: 'crop', layer: 'background', erase: true, brush: 1.5, tolerance: 30, subjectModel: 'portrait' };
+export const DEFAULT_PHOTO_TOOLS: PhotoTools = { task: 'crop', paint: 'brush', erase: true, brush: 1.5, tolerance: 30, subjectModel: 'portrait' };
 
 /** Maps pixels of the transformed photo to pixels of a mask of the given size. */
 export function photoToMask(photo: TransformedPhoto, maskWidth: number, maskHeight: number): Affine {
@@ -154,6 +158,8 @@ function handleAt(h: Handle): [number, number] {
 
 export function PhotoStage({ photo, mask, detail, lineart, maskBase, box, ratio, gridWidth, gridHeight, cellSize, displayWidth, tools, onCrop, onMask, onDetail }: StageProps) {
   const stage = useRef<HTMLDivElement>(null);
+  const tool = tools.task === 'crop' ? 'crop' : tools.task === 'outlines' ? 'none' : tools.paint;
+  const layer: MaskLayer = tools.task === 'detail' ? 'detail' : 'background';
   const imgCanvas = useRef<HTMLCanvasElement>(null);
   const ovCanvas = useRef<HTMLCanvasElement>(null);
   const dtCanvas = useRef<HTMLCanvasElement>(null);
@@ -259,11 +265,11 @@ export function PhotoStage({ photo, mask, detail, lineart, maskBase, box, ratio,
   const onPointerDown = (e: ReactPointerEvent) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     // A second finger during a stroke would make the line jump between them.
-    if (gesture.current?.kind === 'brush') return;
+    if (gesture.current?.kind === 'brush' || tool === 'none') return;
     capture(stage.current, e.pointerId);
     const p = toImage(e);
     pointers.current.set(e.pointerId, [e.clientX, e.clientY]);
-    if (tools.tool === 'crop') {
+    if (tool === 'crop') {
       if (pointers.current.size === 2) {
         const [a, b] = [...pointers.current.values()];
         gesture.current = { kind: 'pinch', dist: Math.hypot(a[0] - b[0], a[1] - b[1]), start: box };
@@ -274,15 +280,15 @@ export function PhotoStage({ photo, mask, detail, lineart, maskBase, box, ratio,
       setDragging(true);
       return;
     }
-    const current = layerMask[tools.layer];
-    if (tools.tool === 'wand') {
+    const current = layerMask[layer];
+    if (tool === 'wand') {
       const [mx, my] = apply(toMask, p[0], p[1]);
       if (mx < 0 || my < 0 || mx >= mw || my >= mh) return;
       const region = selectSimilar(maskBase, mx, my, tools.tolerance);
-      setLayer[tools.layer](normalizeMask(combineMask(current, region, tools.erase ? 1 : 0, mw, mh)));
+      setLayer[layer](normalizeMask(combineMask(current, region, tools.erase ? 1 : 0, mw, mh)));
       return;
     }
-    const g: Gesture = { kind: 'brush', layer: tools.layer, data: current ? current.data.slice() : emptyMask(mw, mh).data, last: p };
+    const g: Gesture = { kind: 'brush', layer: layer, data: current ? current.data.slice() : emptyMask(mw, mh).data, last: p };
     gesture.current = g;
     strokeTo(g, p);
   };
@@ -290,7 +296,7 @@ export function PhotoStage({ photo, mask, detail, lineart, maskBase, box, ratio,
   const onPointerMove = (e: ReactPointerEvent) => {
     const p = toImage(e);
     setHover(p);
-    if (tools.tool === 'crop' && !gesture.current) {
+    if (tool === 'crop' && !gesture.current) {
       const [lx, ly] = local(e);
       setHoverHit(hitTest(lx, ly, e.pointerType !== 'mouse'));
     }
@@ -334,14 +340,14 @@ export function PhotoStage({ photo, mask, detail, lineart, maskBase, box, ratio,
   };
 
   const active = gesture.current?.kind === 'crop' ? gesture.current.hit : hoverHit;
-  const cursor = tools.tool === 'crop' ? CURSORS[dragging ? active : hoverHit] : tools.tool === 'wand' ? 'crosshair' : 'none';
+  const cursor = tool === 'crop' ? CURSORS[dragging ? active : hoverHit] : tool === 'wand' ? 'crosshair' : 'none';
   // Cell lines inside the frame: every cell when cells are big enough to see, else every fifth.
   const cellPx = (box.w * displayWidth) / gridWidth;
   const every = cellPx >= 7 ? 1 : cellPx >= 2 ? 5 : 0;
   return (
     <div
       ref={stage}
-      className={`photo-stage tool-${tools.tool}`}
+      className={`photo-stage tool-${tool}`}
       style={{ width: displayWidth, height: displayWidth * (H / W), cursor }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -354,10 +360,10 @@ export function PhotoStage({ photo, mask, detail, lineart, maskBase, box, ratio,
       <canvas ref={dtCanvas} width={W} height={H} className="mask-layer" />
       <canvas ref={lnCanvas} width={W} height={H} className="mask-layer" />
       <div
-        className={`crop-frame ${tools.tool === 'crop' ? 'active' : 'faint'}`}
+        className={`crop-frame ${tool === 'crop' ? 'active' : 'faint'}`}
         style={{ left: box.x * displayWidth, top: box.y * displayHeight, width: box.w * displayWidth, height: box.h * displayHeight }}
       >
-        {tools.tool === 'crop' && every > 0 && (
+        {tool === 'crop' && every > 0 && (
           <svg className="cell-lines" viewBox={`0 0 ${gridWidth} ${gridHeight}`} preserveAspectRatio="none" aria-hidden="true">
             {Array.from({ length: Math.floor((gridWidth - 1) / every) }, (_, i) => (
               <line key={`x${i}`} x1={(i + 1) * every} x2={(i + 1) * every} y1={0} y2={gridHeight} />
@@ -367,15 +373,15 @@ export function PhotoStage({ photo, mask, detail, lineart, maskBase, box, ratio,
             ))}
           </svg>
         )}
-        {tools.tool === 'crop' &&
+        {tool === 'crop' &&
           (ratio === null ? [...CORNERS, ...EDGES] : CORNERS).map((h) => {
             const [fx, fy] = handleAt(h);
             return <span key={h} className={`crop-handle ${h.length === 2 ? 'corner' : 'edge'}`} style={{ left: `${fx * 100}%`, top: `${fy * 100}%` }} />;
           })}
       </div>
-      {hover && tools.tool === 'brush' && (
+      {hover && tool === 'brush' && (
         <div
-          className={`brush-cursor ${tools.layer === 'detail' ? (tools.erase ? 'mark' : 'unmark') : tools.erase ? 'erase' : 'keep'}`}
+          className={`brush-cursor ${layer === 'detail' ? (tools.erase ? 'mark' : 'unmark') : tools.erase ? 'erase' : 'keep'}`}
           style={{ left: hover[0] * scale, top: hover[1] * scale, width: brushPx * 2 * scale, height: brushPx * 2 * scale }}
         />
       )}
@@ -395,6 +401,9 @@ interface ToolbarProps {
   ratioFree: boolean;
   onRatio: (r: CropRatio) => void;
   onResetCrop: () => void;
+  /** Degrees the photo is turned to level it. */
+  straighten: number;
+  onStraighten: (deg: number) => void;
   onMask: (m: PhotoMask | null) => void;
   onDetail: (m: PhotoMask | null) => void;
   onLineart: (m: PhotoMask | null) => void;
@@ -403,7 +412,7 @@ interface ToolbarProps {
 /** A neural network running on the photo: what it is doing, or what went wrong. */
 type AiState = { status: 'idle' } | { status: 'busy'; message: string } | { status: 'error'; message: string };
 
-export function PhotoToolbar({ tools, onTools, mask, detail, lineart, maskBase, cropRatio, ratioFree, onRatio, onResetCrop, onMask, onDetail, onLineart }: ToolbarProps) {
+export function PhotoToolbar({ tools, onTools, mask, detail, lineart, maskBase, cropRatio, ratioFree, onRatio, onResetCrop, straighten, onStraighten, onMask, onDetail, onLineart }: ToolbarProps) {
   const t = useT();
   const p = t.photo;
   const mw = maskBase.width;
@@ -413,7 +422,7 @@ export function PhotoToolbar({ tools, onTools, mask, detail, lineart, maskBase, 
   const inked = maskCoverage(lineart);
   const [notice, setNotice] = useState<string | null>(null);
   const [ai, setAi] = useState<AiState>({ status: 'idle' });
-  useEffect(() => setNotice(null), [tools.tool, tools.erase, tools.layer]);
+  useEffect(() => setNotice(null), [tools.task, tools.paint, tools.erase]);
   // Results of a run that finishes after the toolbar is gone are dropped.
   const alive = useRef(true);
   useEffect(() => {
@@ -476,52 +485,77 @@ export function PhotoToolbar({ tools, onTools, mask, detail, lineart, maskBase, 
         : null,
     );
   };
-  const onDetailLayer = tools.layer === 'detail';
+  const onDetailLayer = tools.task === 'detail';
   const hint =
-    tools.tool === 'crop'
+    tools.task === 'crop'
       ? ratioFree
         ? p.hintCropFree
         : p.hintCropFixed
-      : onDetailLayer
-        ? tools.tool === 'brush'
-          ? tools.erase
-            ? p.hintDetailBrush
-            : p.hintDetailBrushOff
-          : tools.erase
-            ? p.hintDetailWand
-            : p.hintDetailWandOff
-        : tools.tool === 'brush'
-          ? tools.erase
-            ? p.hintBgBrush
-            : p.hintBgBrushOff
-          : tools.erase
-            ? p.hintBgWand
-            : p.hintBgWandOff;
+      : tools.task === 'outlines'
+        ? null
+        : onDetailLayer
+          ? tools.paint === 'brush'
+            ? tools.erase
+              ? p.hintDetailBrush
+              : p.hintDetailBrushOff
+            : tools.erase
+              ? p.hintDetailWand
+              : p.hintDetailWandOff
+          : tools.paint === 'brush'
+            ? tools.erase
+              ? p.hintBgBrush
+              : p.hintBgBrushOff
+            : tools.erase
+              ? p.hintBgWand
+              : p.hintBgWandOff;
+  const painting = tools.task === 'background' || tools.task === 'detail';
   return (
     <div className="stage-tools" role="toolbar" aria-label={p.tools}>
       <div className="tool-row">
-        <Segmented
+        <Segmented<PhotoTask>
           label={p.tool}
-          value={tools.tool}
-          onChange={(tool) => onTools({ tool })}
+          value={tools.task}
+          onChange={(task) => onTools({ task })}
           options={[
             { value: 'crop', label: p.crop, icon: <IconCrop size={16} /> },
-            { value: 'brush', label: p.brush, icon: <IconBrush size={16} /> },
-            { value: 'wand', label: p.wand, icon: <IconWand size={16} /> },
+            { value: 'background', label: p.background, icon: <IconEraser size={16} /> },
+            { value: 'detail', label: p.detail, icon: <IconEye size={16} /> },
+            { value: 'outlines', label: p.outlines, icon: <IconPencil size={16} /> },
           ]}
         />
-        {tools.tool !== 'crop' && (
+      </div>
+      {tools.task === 'crop' && (
+        <div className="tool-row">
+          <label className="field inline">
+            <span>{p.shape}</span>
+            <select value={ratioFree ? cropRatio : 'grid'} disabled={!ratioFree} onChange={(e) => onRatio(e.target.value as CropRatio)}>
+              {!ratioFree && <option value="grid">{p.sameAsGrid}</option>}
+              {CROP_RATIOS.map((r) => (
+                <option key={r} value={r}>
+                  {t.cropRatios[r]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="tool-slider">
+            <Slider label={p.straighten} value={straighten} min={-45} max={45} step={0.5} onChange={onStraighten} format={(v) => `${v > 0 ? '+' : ''}${v}°`} />
+          </div>
+          <button className="btn small ghost" onClick={onResetCrop}>
+            {p.resetCrop}
+          </button>
+        </div>
+      )}
+      {painting && (
+        <div className="tool-row">
           <Segmented
-            label={p.layer}
-            value={tools.layer}
-            onChange={(layer) => onTools({ layer })}
+            label={p.paint}
+            value={tools.paint}
+            onChange={(paint) => onTools({ paint })}
             options={[
-              { value: 'background', label: p.background },
-              { value: 'detail', label: p.detail },
+              { value: 'brush', label: p.brush, icon: <IconBrush size={16} /> },
+              { value: 'wand', label: p.wand, icon: <IconWand size={16} /> },
             ]}
           />
-        )}
-        {tools.tool !== 'crop' && (
           <Segmented
             label={p.brushMode}
             value={tools.erase ? 'erase' : 'keep'}
@@ -538,30 +572,44 @@ export function PhotoToolbar({ tools, onTools, mask, detail, lineart, maskBase, 
                   ]
             }
           />
-        )}
-        {tools.tool === 'crop' && (
-          <>
-            <label className="field inline">
-              <span>{p.shape}</span>
-              <select value={ratioFree ? cropRatio : 'grid'} disabled={!ratioFree} onChange={(e) => onRatio(e.target.value as CropRatio)}>
-                {!ratioFree && <option value="grid">{p.sameAsGrid}</option>}
-                {CROP_RATIOS.map((r) => (
-                  <option key={r} value={r}>
-                    {t.cropRatios[r]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button className="btn small ghost" onClick={onResetCrop}>
-              {p.resetCrop}
-            </button>
-          </>
-        )}
-        <div className="tool-slider">
-          {tools.tool === 'brush' && <Slider label={p.brushSize} value={tools.brush} min={0.5} max={8} step={0.5} onChange={(brush) => onTools({ brush })} format={p.nCells} />}
+          {tools.paint === 'brush' && (
+            <div className="tool-slider">
+              <Slider label={p.brushSize} value={tools.brush} min={0.5} max={8} step={0.5} onChange={(brush) => onTools({ brush })} format={p.nCells} />
+            </div>
+          )}
+          {/* The wand and "Remove plain background" both pick by colour. */}
+          {(tools.paint === 'wand' || tools.task === 'background') && (
+            <div className="tool-slider">
+              <Slider label={p.tolerance} value={tools.tolerance} min={1} max={100} onChange={(tolerance) => onTools({ tolerance })} format={(v) => (v < 20 ? `${v} · ${p.strict}` : v > 60 ? `${v} · ${p.loose}` : String(v))} />
+            </div>
+          )}
         </div>
-      </div>
-      {tools.tool !== 'crop' && onDetailLayer ? (
+      )}
+      {tools.task === 'background' && (
+        <div className="tool-row">
+          <button className="btn small" onClick={aiSubject} disabled={busy} title={p.findSubjectTitle}>
+            <IconSparkles size={16} /> {p.findSubject}
+          </button>
+          <select className="compact-select" aria-label={p.model} value={tools.subjectModel} disabled={busy} onChange={(e) => onTools({ subjectModel: e.target.value as SubjectModel })} title={p.models[tools.subjectModel].note}>
+            {(Object.keys(SUBJECT_MODELS) as SubjectModel[]).map((k) => (
+              <option key={k} value={k}>
+                {p.models[k].label}
+              </option>
+            ))}
+          </select>
+          <button className="btn small" onClick={autoBackground} disabled={busy} title={p.removePlainTitle}>
+            <IconSparkles size={16} /> {p.removePlain}
+          </button>
+          <button className="btn small" onClick={() => onMask(normalizeMask(invertMask(mask, mw, mh)))} disabled={!mask} title={p.invertTitle}>
+            <IconInvert size={16} /> {p.invert}
+          </button>
+          <button className="btn small ghost" onClick={() => onMask(null)} disabled={!mask}>
+            <IconTrash size={16} /> {p.clear}
+          </button>
+          {removed > 0 && <span className="tool-note">{p.removed(Math.round(removed * 100))}</span>}
+        </div>
+      )}
+      {tools.task === 'detail' && (
         <div className="tool-row">
           <button className="btn small" onClick={aiFace} disabled={busy} title={p.findFaceTitle}>
             <IconSparkles size={16} /> {p.findFace}
@@ -571,54 +619,18 @@ export function PhotoToolbar({ tools, onTools, mask, detail, lineart, maskBase, 
           </button>
           {marked > 0 && <span className="tool-note">{p.marked(Math.round(marked * 100))}</span>}
         </div>
-      ) : (
-        <>
-          <div className="tool-row">
-            <button className="btn small" onClick={autoBackground} disabled={busy} title={p.removePlainTitle}>
-              <IconSparkles size={16} /> {p.removePlain}
-            </button>
-            <div className="tool-slider">
-              <Slider label={p.tolerance} value={tools.tolerance} min={1} max={100} onChange={(tolerance) => onTools({ tolerance })} format={(v) => (v < 20 ? `${v} · ${p.strict}` : v > 60 ? `${v} · ${p.loose}` : String(v))} />
-            </div>
-            <button className="btn small" onClick={() => onMask(normalizeMask(invertMask(mask, mw, mh)))} title={p.invertTitle}>
-              <IconInvert size={16} /> {p.invert}
-            </button>
-            <button className="btn small ghost" onClick={() => onMask(null)} disabled={!mask}>
-              <IconTrash size={16} /> {p.clear}
-            </button>
-            {removed > 0 && <span className="tool-note">{p.removed(Math.round(removed * 100))}</span>}
-          </div>
-          <div className="tool-row">
-            <button className="btn small" onClick={aiSubject} disabled={busy} title={p.findSubjectTitle}>
-              <IconSparkles size={16} /> {p.findSubject}
-            </button>
-            <label className="field inline">
-              <span>{p.model}</span>
-              <select value={tools.subjectModel} disabled={busy} onChange={(e) => onTools({ subjectModel: e.target.value as SubjectModel })} title={p.models[tools.subjectModel].note}>
-                {(Object.keys(SUBJECT_MODELS) as SubjectModel[]).map((k) => (
-                  <option key={k} value={k}>
-                    {p.models[k].label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </>
       )}
-      <div className="tool-row">
-        <button
-          className="btn small"
-          onClick={aiTrace}
-          disabled={busy}
-          title={p.traceTitle(LINEART_MODEL.label)}
-        >
-          <IconSparkles size={16} /> {p.trace}
-        </button>
-        <button className="btn small ghost" onClick={() => onLineart(null)} disabled={!lineart}>
-          <IconTrash size={16} /> {p.clearTrace}
-        </button>
-        {inked > 0 && <span className="tool-note">{p.inked(inked < 0.005 ? p.under1 : String(Math.round(inked * 100)))}</span>}
-      </div>
+      {tools.task === 'outlines' && (
+        <div className="tool-row">
+          <button className="btn small" onClick={aiTrace} disabled={busy} title={p.traceTitle(LINEART_MODEL.label)}>
+            <IconSparkles size={16} /> {p.trace}
+          </button>
+          <button className="btn small ghost" onClick={() => onLineart(null)} disabled={!lineart}>
+            <IconTrash size={16} /> {p.clearTrace}
+          </button>
+          {inked > 0 && <span className="tool-note">{p.inked(inked < 0.005 ? p.under1 : String(Math.round(inked * 100)))}</span>}
+        </div>
+      )}
       {ai.status !== 'idle' ? (
         <p className={`hint ${ai.status === 'error' ? 'warn' : 'ai-busy'}`} role="status" aria-live="polite">
           {ai.message}
@@ -628,7 +640,7 @@ export function PhotoToolbar({ tools, onTools, mask, detail, lineart, maskBase, 
           {notice}
         </p>
       ) : (
-        <p className="hint">{hint}</p>
+        hint && <p className="hint">{hint}</p>
       )}
     </div>
   );

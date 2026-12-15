@@ -147,7 +147,6 @@ export function Gallery() {
               <h1>
                 {g.title} <span className="count">{mosaics.length}</span>
               </h1>
-              <p className="muted">{g.lead}</p>
             </div>
             <div className="page-actions">
               <Menu
@@ -232,7 +231,6 @@ export function Gallery() {
                   <h2 id="books-heading">
                     {g.books} <span className="count">{books.length}</span>
                   </h2>
-                  <p className="muted">{g.booksLead}</p>
                 </div>
                 <div className="page-actions">
                   <a className="btn" href={href('/book')}>

@@ -285,14 +285,6 @@ export function PixelToolbar({ grid, edits, tools, onTools, onEdits }: ToolbarPr
   const swatches = swatchesFor(grid, t);
   const count = editCount(edits);
   const current = resolveToken(grid, tools.token);
-  const hint =
-    tools.tool === 'pencil'
-      ? t.hintPencil
-      : tools.tool === 'fill'
-        ? t.hintFill
-        : tools.tool === 'pick'
-          ? t.hintPick
-          : t.hintRevert;
   return (
     <div className="stage-tools" role="toolbar" aria-label={t.tools}>
       <div className="tool-row">
@@ -301,10 +293,10 @@ export function PixelToolbar({ grid, edits, tools, onTools, onEdits }: ToolbarPr
           value={tools.tool}
           onChange={(tool) => onTools({ tool })}
           options={[
-            { value: 'pencil', label: t.pencil, icon: <IconPencil size={16} /> },
-            { value: 'fill', label: t.fill, icon: <IconBucket size={16} /> },
-            { value: 'pick', label: t.pick, icon: <IconPipette size={16} /> },
-            { value: 'revert', label: t.revert, icon: <IconEraser size={16} /> },
+            { value: 'pencil', label: t.pencil, title: t.hintPencil, icon: <IconPencil size={16} /> },
+            { value: 'fill', label: t.fill, title: t.hintFill, icon: <IconBucket size={16} /> },
+            { value: 'pick', label: t.pick, title: t.hintPick, icon: <IconPipette size={16} /> },
+            { value: 'revert', label: t.revert, title: t.hintRevert, icon: <IconEraser size={16} /> },
           ]}
         />
         {(tools.tool === 'pencil' || tools.tool === 'revert') && (
@@ -342,7 +334,6 @@ export function PixelToolbar({ grid, edits, tools, onTools, onEdits }: ToolbarPr
           <IconTrash size={16} /> {t.clear(count)}
         </button>
       </div>
-      <p className="hint">{hint}</p>
     </div>
   );
 }

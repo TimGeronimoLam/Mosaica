@@ -453,20 +453,24 @@ export function WhodunitEditor({ id }: { id: string | null }) {
             <span className="step">2</span> {w.stepCase}
           </h2>
           <Slider label={w.people} value={doc.size} min={WHODUNIT_MIN} max={WHODUNIT_MAX} onChange={(v) => setDoc((prev) => ({ ...prev, size: v }), 'size')} />
-          <p className="hint">{w.peopleHint(doc.size)}</p>
-          <label className="field">
+          <div className="field">
             <span>{w.difficulty}</span>
-            <select value={doc.difficulty} onChange={(e) => setDoc((prev) => ({ ...prev, difficulty: e.target.value as WhodunitDifficulty }))}>
-              <option value="easy">{w.easy}</option>
-              <option value="normal">{w.normal}</option>
-              <option value="hard">{w.hard}</option>
-            </select>
-          </label>
+            <Segmented<WhodunitDifficulty>
+              className="block"
+              label={w.difficulty}
+              value={doc.difficulty}
+              onChange={(difficulty) => setDoc((prev) => ({ ...prev, difficulty }))}
+              options={[
+                { value: 'easy', label: w.easy, title: w.easyHint },
+                { value: 'normal', label: w.normal, title: w.normalHint },
+                { value: 'hard', label: w.hard, title: w.hardHint },
+              ]}
+            />
+          </div>
           <div className="panel-row">
-            <button className="btn small" onClick={() => setDoc((prev) => ({ ...prev, seed: randomSeed() }))}>
+            <button className="btn small" onClick={() => setDoc((prev) => ({ ...prev, seed: randomSeed() }))} title={w.newCaseHint}>
               <IconShuffle size={16} /> {w.newCase}
             </button>
-            <span className="hint">{w.newCaseHint}</span>
           </div>
         </section>
 
@@ -475,13 +479,6 @@ export function WhodunitEditor({ id }: { id: string | null }) {
             <span className="step">3</span> {w.stepItems}
           </h2>
           <WhodunitItemPicker items={doc.items} onChange={(items) => setDoc((prev) => ({ ...prev, items }))} />
-        </section>
-
-        <section className="panel">
-          <h2 className="panel-title">{w.stepOther}</h2>
-          <a className="btn small" href={href('/new')}>
-            {w.otherTypes}
-          </a>
         </section>
       </aside>
 

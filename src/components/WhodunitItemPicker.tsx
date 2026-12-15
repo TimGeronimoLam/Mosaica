@@ -40,7 +40,7 @@ export function WhodunitItemPicker({ items, onChange }: { items: WhodunitObjectK
           <IconChevronDown size={16} />
         </span>
       </summary>
-      <p className="hint">{w.itemsHint(MIN_ITEMS, MAX_ITEMS)}</p>
+      <p className="hint">{w.itemsHint}</p>
       <p className="hint item-picker-full" role="status">
         {full ? w.itemsFull(MAX_ITEMS) : ''}
       </p>

@@ -164,6 +164,13 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
     return () => window.removeEventListener('keydown', onKey);
   }, [save]);
 
+  // A saved book keeps itself up to date; only a new one waits for "Save book".
+  useEffect(() => {
+    if (!book || !dirty || saving) return;
+    const timer = window.setTimeout(() => void save(), 600);
+    return () => window.clearTimeout(timer);
+  }, [book, dirty, saving, save]);
+
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (book && dirty) e.preventDefault();
@@ -272,7 +279,6 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
             <IconArrowLeft size={16} /> {b.back}
           </a>
           <h1>{b.title}</h1>
-          <p className="lead">{b.lead}</p>
 
           <div className="option-group">
             <label className="field">
@@ -356,12 +362,11 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
         </div>
         <div className="print-panel-foot">
           <div className="book-save-row">
-            <button className="btn" onClick={() => void save()} disabled={loading || saving || !!(id && !book)} title={b.saveTitle}>
-              <IconSave size={17} /> {b.save}
-            </button>
-            <span className={`save-state ${saving ? 'saving' : dirty ? 'dirty' : 'saved'}`} role="status">
-              {saving ? t.editor.saving : !saved ? b.notSaved : dirty ? b.unsaved : b.saved(new Date(saved.at).toLocaleTimeString(t.locale, { hour: '2-digit', minute: '2-digit' }))}
-            </span>
+            {!book && (
+              <button className="btn" onClick={() => void save()} disabled={loading || saving || !!id} title={b.saveTitle}>
+                <IconSave size={17} /> {b.save}
+              </button>
+            )}
             {book && (
               <button className="btn ghost icon-only" onClick={() => void remove()} aria-label={b.deleteBook} title={b.deleteBook}>
                 <IconTrash size={17} />

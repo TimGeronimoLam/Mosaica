@@ -107,6 +107,12 @@ export const IconArrowLeft = (p: IconProps) => (
   </Svg>
 );
 
+export const IconArrowRight = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 12h14M12 5l7 7-7 7" />
+  </Svg>
+);
+
 export const IconGrip = (p: IconProps) => (
   <Svg {...p}>
     <circle cx="9" cy="6" r="1.4" fill="currentColor" stroke="none" />
