@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { BookRecord, MosaicRecord } from '../types';
 import { formatDate, useBooks, useMosaics } from '../hooks';
 import { deleteBook, deleteMosaic, newId, putBook, putMosaic } from '../lib/db';
@@ -6,8 +6,10 @@ import { MODES, MODE_BY_ID, editorPath } from '../lib/modes';
 import { downloadJson, exportMosaics, importBackup } from '../lib/serialize';
 import { href } from '../router';
 import { shareLink, shareUrl } from '../lib/share';
+import { bestTime, forgetSolved } from '../lib/progress';
+import { formatTime } from './play/Frame';
 import { Logo } from './Header';
-import { IconArchive, IconBook, IconChevronDown, IconCopy, IconDownload, IconMore, IconPlay, IconPlus, IconPrinter, IconShare, IconTrash, IconUpload, ModeBadge, ModeChip } from './Icons';
+import { IconArchive, IconBook, IconCheck, IconChevronDown, IconCopy, IconDownload, IconMore, IconPlay, IconPlus, IconPrinter, IconShare, IconTrash, IconUpload, ModeBadge, ModeChip } from './Icons';
 import { puzzleSummary } from './PuzzleSvg';
 import { Menu, MenuItem } from './ui';
 import { useT } from '../i18n';
@@ -16,6 +18,15 @@ export function Gallery() {
   const t = useT();
   const g = t.gallery;
   const { mosaics, loading, error, refresh } = useMosaics();
+  /** Best times of the puzzles solved on this device, as they are now. */
+  const solved = useMemo(() => {
+    const out = new Map<string, number>();
+    for (const m of mosaics) {
+      const best = bestTime(m.id, m.puzzle);
+      if (best !== null) out.set(m.id, best);
+    }
+    return out;
+  }, [mosaics]);
   const { books, refresh: refreshBooks } = useBooks();
   const byId = new Map(mosaics.map((m) => [m.id, m]));
   const [notice, setNotice] = useState<string | null>(null);
@@ -30,6 +41,7 @@ export function Gallery() {
   const remove = async (m: MosaicRecord) => {
     if (!window.confirm(g.confirmDelete(m.title || t.untitled))) return;
     await deleteMosaic(m.id);
+    forgetSolved(m.id);
     await refresh();
   };
 
@@ -185,7 +197,14 @@ export function Gallery() {
                   </a>
                   <div className="card-main">
                     <div className="card-body">
-                      {mode ? <ModeChip mode={m.mode} name={t.modes[m.mode].name} /> : <span className="mode-chip">{m.mode}</span>}
+                      <div className="card-chips">
+                        {mode ? <ModeChip mode={m.mode} name={t.modes[m.mode].name} /> : <span className="mode-chip">{m.mode}</span>}
+                        {solved.has(m.id) && (
+                          <span className="solved-chip" title={t.play.solved} aria-label={`${t.play.solved} ${formatTime(solved.get(m.id)!)}`}>
+                            <IconCheck size={13} /> {formatTime(solved.get(m.id)!)}
+                          </span>
+                        )}
+                      </div>
                       <h2 className="card-title" title={title}>
                         <a href={href(editorPath(m.mode, m.id))}>{title}</a>
                       </h2>

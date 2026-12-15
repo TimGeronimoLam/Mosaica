@@ -1,7 +1,8 @@
-import type { ReactNode, RefObject } from 'react';
+import { useEffect, type ReactNode, type RefObject } from 'react';
 import type { ModeId, Puzzle } from '../../types';
 import { MODE_BY_ID, editorPath } from '../../lib/modes';
 import { shareLink, shareUrl } from '../../lib/share';
+import { recordSolved } from '../../lib/progress';
 import { href, navigate } from '../../router';
 import { useT } from '../../i18n';
 import { IconArrowLeft, IconCheck, IconMinus, IconMore, IconPencil, IconPlus, IconPrinter, IconRedo, IconShare, IconUndo, IconX, ModeChip } from '../Icons';
@@ -86,6 +87,10 @@ export function PlayFrame({
   const title = data.title || t.untitled;
   const share = useShare(data, session.setNotice);
   const { solved, elapsed, celebrate, notice } = session;
+  // Remember the solve for the gallery. The clock stops when solved, so `elapsed` is the solving time.
+  useEffect(() => {
+    if (solved && data.id) recordSolved(data.id, data.puzzle, elapsed);
+  }, [solved, elapsed, data.id, data.puzzle]);
 
   return (
     <div className={`play ${solved ? 'is-solved' : ''}`}>

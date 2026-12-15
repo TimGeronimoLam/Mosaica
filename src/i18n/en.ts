@@ -1,4 +1,5 @@
 import type { Compass, ModeId, WhodunitObjectKind, WhodunitRoomKind } from '../types';
+import type { SampleId } from '../lib/samples';
 import type { CropRatio } from '../lib/crop';
 import type { SubjectModel } from '../lib/ai/segment';
 
@@ -360,6 +361,8 @@ export const en = {
     uniqueHintsHint: 'Where row and column logic would get stuck, a few cells are printed already solved. Every puzzle then has exactly one answer and never needs guessing.',
     startTitle: 'Start with an image',
     startLead: 'A photo, a drawing or a logo becomes a puzzle to print or play.',
+    trySample: 'Or try one of these',
+    samples: { cat: 'Cat', balloon: 'Balloon', flower: 'Sunflower' } satisfies Record<SampleId, string>,
 
     check: {
       unique: 'Solvable by logic',

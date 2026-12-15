@@ -11,6 +11,7 @@ import { MODES, MODE_BY_ID, defaultSettings, editorPath, generatePuzzle, loadSet
 import { pixelize, suggestThreshold } from '../lib/pixelize';
 import { makeSampler } from '../lib/sampler';
 import { randomSeed } from '../lib/rng';
+import { SAMPLES, sampleFile, sampleUrl, type SampleId } from '../lib/samples';
 import { renderThumbnail } from '../lib/thumbnail';
 import { flipView, rotateView, transformedAspect } from '../lib/transform';
 import { href, navigate } from '../router';
@@ -665,6 +666,7 @@ export function Editor({ id }: { id: string | null }) {
               </div>
             )}
           </div>
+          {!source && narrow && <SampleRow onFile={onFile} />}
           {source && (
             <>
               <div className="panel-row">
@@ -1083,6 +1085,7 @@ export function Editor({ id }: { id: string | null }) {
             <button className="btn primary large" onClick={chooseFile}>
               <IconUpload /> {e_.chooseImage}
             </button>
+            <SampleRow onFile={onFile} />
           </div>
         )}
       </main>
@@ -1099,5 +1102,22 @@ function SolvabilityChip({ analysis, t }: { analysis: NonogramAnalysis; t: Messa
       {t.editor.check[analysis.status]}
       {analysis.status === 'ambiguous' && t.editor.checkCells(n)}
     </span>
+  );
+}
+
+/** Pictures to try the editor with, for when there is no photo at hand. */
+function SampleRow({ onFile }: { onFile: (file: File) => void }) {
+  const e_ = useT().editor;
+  return (
+    <div className="samples" role="group" aria-label={e_.trySample}>
+      <span className="muted small">{e_.trySample}</span>
+      <div className="samples-row">
+        {(Object.keys(SAMPLES) as SampleId[]).map((s) => (
+          <button key={s} className="sample" onClick={() => void sampleFile(s, e_.samples[s]).then(onFile)} title={e_.samples[s]} aria-label={e_.samples[s]}>
+            <img src={sampleUrl(s)} alt="" />
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

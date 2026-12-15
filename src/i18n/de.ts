@@ -356,6 +356,8 @@ export const de: Messages = {
     uniqueHintsHint: 'Wo man mit Logik über Zeilen und Spalten nicht weiterkäme, werden einige Kästchen schon gelöst gedruckt. So hat jedes Rätsel genau eine Lösung und man muss nie raten.',
     startTitle: 'Beginne mit einem Bild',
     startLead: 'Aus einem Foto, einer Zeichnung oder einem Logo wird ein Rätsel zum Drucken oder Spielen.',
+    trySample: 'Oder probier eins davon',
+    samples: { cat: 'Katze', balloon: 'Ballon', flower: 'Sonnenblume' },
 
     check: {
       unique: 'Mit Logik lösbar',
