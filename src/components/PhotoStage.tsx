@@ -587,20 +587,20 @@ export function PhotoToolbar({ tools, onTools, mask, detail, lineart, maskBase, 
       )}
       {tools.task === 'background' && (
         <div className="tool-row">
-          <button className="btn small" onClick={aiSubject} disabled={busy} title={p.findSubjectTitle}>
+          <button className="btn small" onClick={aiSubject} disabled={busy} data-tip={p.findSubjectTitle}>
             <IconSparkles size={16} /> {p.findSubject}
           </button>
-          <select className="compact-select" aria-label={p.model} value={tools.subjectModel} disabled={busy} onChange={(e) => onTools({ subjectModel: e.target.value as SubjectModel })} title={p.models[tools.subjectModel].note}>
+          <select className="compact-select" aria-label={p.model} value={tools.subjectModel} disabled={busy} onChange={(e) => onTools({ subjectModel: e.target.value as SubjectModel })} data-tip={p.models[tools.subjectModel].note}>
             {(Object.keys(SUBJECT_MODELS) as SubjectModel[]).map((k) => (
               <option key={k} value={k}>
                 {p.models[k].label}
               </option>
             ))}
           </select>
-          <button className="btn small" onClick={autoBackground} disabled={busy} title={p.removePlainTitle}>
+          <button className="btn small" onClick={autoBackground} disabled={busy} data-tip={p.removePlainTitle}>
             <IconSparkles size={16} /> {p.removePlain}
           </button>
-          <button className="btn small" onClick={() => onMask(normalizeMask(invertMask(mask, mw, mh)))} disabled={!mask} title={p.invertTitle}>
+          <button className="btn small" onClick={() => onMask(normalizeMask(invertMask(mask, mw, mh)))} disabled={!mask} data-tip={p.invertTitle}>
             <IconInvert size={16} /> {p.invert}
           </button>
           <button className="btn small ghost" onClick={() => onMask(null)} disabled={!mask}>
@@ -611,7 +611,7 @@ export function PhotoToolbar({ tools, onTools, mask, detail, lineart, maskBase, 
       )}
       {tools.task === 'detail' && (
         <div className="tool-row">
-          <button className="btn small" onClick={aiFace} disabled={busy} title={p.findFaceTitle}>
+          <button className="btn small" onClick={aiFace} disabled={busy} data-tip={p.findFaceTitle}>
             <IconSparkles size={16} /> {p.findFace}
           </button>
           <button className="btn small ghost" onClick={() => onDetail(null)} disabled={!detail}>
@@ -622,7 +622,7 @@ export function PhotoToolbar({ tools, onTools, mask, detail, lineart, maskBase, 
       )}
       {tools.task === 'outlines' && (
         <div className="tool-row">
-          <button className="btn small" onClick={aiTrace} disabled={busy} title={p.traceTitle(LINEART_MODEL.label)}>
+          <button className="btn small" onClick={aiTrace} disabled={busy} data-tip={p.traceTitle(LINEART_MODEL.label)}>
             <IconSparkles size={16} /> {p.trace}
           </button>
           <button className="btn small ghost" onClick={() => onLineart(null)} disabled={!lineart}>

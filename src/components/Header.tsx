@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { href, RESTART_EVENT, useRoute } from '../router';
+import { confirmLeave, href, RESTART_EVENT, useRoute } from '../router';
 import { LANGS, useI18n } from '../i18n';
 import { IconBook, IconMosaics, IconPlus } from './Icons';
 import { Logo } from './Logo';
@@ -17,9 +17,9 @@ export function Header() {
       aria-current={active ? 'page' : undefined}
       onClick={(e) => {
         // Following the link to the page already open does nothing; ask that page to start over instead.
-        if (route.path === path) {
+        if (window.location.hash === href(path)) {
           e.preventDefault();
-          window.dispatchEvent(new Event(RESTART_EVENT));
+          if (confirmLeave()) window.dispatchEvent(new Event(RESTART_EVENT));
         }
       }}
     >
@@ -43,7 +43,7 @@ export function Header() {
       </nav>
       <div className="lang-switch" role="group" aria-label={t.language}>
         {LANGS.map((l) => (
-          <button key={l.value} type="button" lang={l.value} className={l.value === lang ? 'on' : ''} aria-pressed={l.value === lang} title={l.name} onClick={() => setLang(l.value)}>
+          <button key={l.value} type="button" lang={l.value} className={l.value === lang ? 'on' : ''} aria-pressed={l.value === lang} data-tip={l.name} onClick={() => setLang(l.value)}>
             {l.label}
           </button>
         ))}

@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BookRecord, MosaicRecord, PaperSize } from '../types';
 import { useMosaics } from '../hooks';
 import { deleteBook, getBook, newId, putBook } from '../lib/db';
 import { MODES } from '../lib/modes';
-import { href, navigate } from '../router';
+import { href, navigate, useLeaveGuard } from '../router';
 import { Logo } from './Header';
 import { IconArrowLeft, IconBook, IconGrip, IconInfo, IconPlus, IconPrinter, IconSave, IconTrash } from './Icons';
 import { moveItem, useSortable } from './Sortable';
@@ -139,7 +139,7 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
       setBook(rec);
       setSaved({ opts, ids: chosenIds, at: now });
       setError(null);
-      if (!id) navigate(`/book/${rec.id}`);
+      if (!id) navigate(`/book/${rec.id}`, { force: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -147,10 +147,12 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
     }
   }, [loading, saving, opts, book, chosenIds, id]);
 
+  const deleted = useRef(false);
   const remove = async () => {
     if (!book || !window.confirm(b.confirmDelete(book.title || b.defaultTitle))) return;
     await deleteBook(book.id);
-    navigate('/');
+    deleted.current = true;
+    navigate('/', { force: true });
   };
 
   useEffect(() => {
@@ -171,6 +173,15 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
     return () => window.clearTimeout(timer);
   }, [book, dirty, saving, save]);
 
+  // Leaving a saved book within the autosave delay saves at once; closing the tab asks.
+  const flush = useRef<(() => Promise<void>) | null>(null);
+  flush.current = book && dirty && !deleted.current ? save : null;
+  useEffect(
+    () => () => {
+      void flush.current?.();
+    },
+    [],
+  );
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (book && dirty) e.preventDefault();
@@ -178,6 +189,13 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [book, dirty]);
+
+  // A new book's options are remembered anyway; only a changed selection or order would be lost.
+  const [startIds, setStartIds] = useState<string | null>(null);
+  useEffect(() => {
+    if (!book && order && selected && startIds === null) setStartIds(chosenIds.join());
+  }, [book, order, selected, startIds, chosenIds]);
+  useLeaveGuard(!book && startIds !== null && chosenIds.join() !== startIds ? t.unsavedLeave : null);
 
   const set = <K extends keyof BookOptions>(k: K, v: BookOptions[K]) => setOpts((o) => ({ ...o, [k]: v }));
   const sortable = useSortable(order?.length ?? 0, (from, to) => setOrder((o) => (o ? moveItem(o, from, to) : o)));
@@ -343,7 +361,7 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
                           <span className="book-list-mode">{t.modes[m.mode].name}</span>
                         </span>
                       </label>
-                      <button className="sort-handle" {...sortable.handleProps(i)} aria-label={b.reorderTitle(title, i + 1, order?.length ?? 0)} title={b.reorder}>
+                      <button className="sort-handle" {...sortable.handleProps(i)} aria-label={b.reorderTitle(title, i + 1, order?.length ?? 0)} data-tip={b.reorder}>
                         <IconGrip size={18} />
                       </button>
                     </li>
@@ -363,12 +381,12 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
         <div className="print-panel-foot">
           <div className="book-save-row">
             {!book && (
-              <button className="btn" onClick={() => void save()} disabled={loading || saving || !!id} title={b.saveTitle}>
+              <button className="btn" onClick={() => void save()} disabled={loading || saving || !!id} data-tip={b.saveTitle}>
                 <IconSave size={17} /> {b.save}
               </button>
             )}
             {book && (
-              <button className="btn ghost icon-only" onClick={() => void remove()} aria-label={b.deleteBook} title={b.deleteBook}>
+              <button className="btn ghost icon-only" onClick={() => void remove()} aria-label={b.deleteBook} data-tip={b.deleteBook}>
                 <IconTrash size={17} />
               </button>
             )}

@@ -1,4 +1,5 @@
 import { Header } from './components/Header';
+import { Tooltips } from './components/Tooltips';
 import { Gallery } from './components/Gallery';
 import { Editor } from './components/Editor';
 import { WhodunitEditor } from './components/WhodunitEditor';
@@ -53,6 +54,7 @@ export function App() {
   return (
     <div className={printMode ? 'app print-mode' : 'app'}>
       <Header />
+      <Tooltips />
       <PageBoundary key={route.segments.join('/') + (route.query.get('p') ?? '')}>{page}</PageBoundary>
     </div>
   );

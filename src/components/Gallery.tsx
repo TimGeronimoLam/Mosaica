@@ -200,12 +200,12 @@ export function Gallery() {
                       <div className="card-chips">
                         {mode ? <ModeChip mode={m.mode} name={t.modes[m.mode].name} /> : <span className="mode-chip">{m.mode}</span>}
                         {solved.has(m.id) && (
-                          <span className="solved-chip" title={t.play.solved} aria-label={`${t.play.solved} ${formatTime(solved.get(m.id)!)}`}>
+                          <span className="solved-chip" data-tip={t.play.solved} aria-label={`${t.play.solved} ${formatTime(solved.get(m.id)!)}`}>
                             <IconCheck size={13} /> {formatTime(solved.get(m.id)!)}
                           </span>
                         )}
                       </div>
-                      <h2 className="card-title" title={title}>
+                      <h2 className="card-title" data-tip={title}>
                         <a href={href(editorPath(m.mode, m.id))}>{title}</a>
                       </h2>
                       <p className="card-meta">
@@ -216,7 +216,7 @@ export function Gallery() {
                       <a className="btn small primary" href={href(editorPath(m.mode, m.id))} aria-label={g.openTitle(title)}>
                         {g.open}
                       </a>
-                      <a className="btn small icon-only play-btn" href={href(`/play/${m.id}`)} aria-label={t.play.playTitle(title)} title={t.play.playTitle(title)}>
+                      <a className="btn small icon-only play-btn" href={href(`/play/${m.id}`)} aria-label={t.play.playTitle(title)} data-tip={t.play.playTitle(title)}>
                         <IconPlay size={15} />
                       </a>
                       <a className="btn small print-btn" href={href(`/print/${m.id}`)} aria-label={g.printTitle(title)}>
@@ -271,7 +271,7 @@ export function Gallery() {
                       </a>
                       <div className="card-main">
                         <div className="card-body">
-                          <h2 className="card-title" title={title}>
+                          <h2 className="card-title" data-tip={title}>
                             <a href={path}>{title}</a>
                           </h2>
                           <p className="card-meta">

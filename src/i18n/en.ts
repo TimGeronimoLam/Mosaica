@@ -18,6 +18,7 @@ export const en = {
   dismiss: 'Dismiss',
   backToMosaics: 'Back to your mosaics',
   notFound: 'Page not found',
+  unsavedLeave: 'Leave without saving? Your changes will be lost.',
   crashed: 'Something went wrong on this page.',
   crashedHint: 'Your saved mosaics are safe. Go back and try again; if it keeps happening, the puzzle may be damaged.',
   language: 'Language',
@@ -544,7 +545,6 @@ export const en = {
     itemsFull: (max: number) => `That’s ${max}: take one out to add another.`,
     anywhere: 'Anywhere',
     statements: (n: number) => `${n} ${plural(n, 'statement', 'statements')}`,
-    leave: 'Open the whodunit editor? Unsaved changes to this mosaic will be lost.',
   },
 
   photo: {

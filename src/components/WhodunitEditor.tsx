@@ -10,7 +10,7 @@ import { randomSeed } from '../lib/rng';
 import { DEFAULT_ITEMS, ORIGINAL_ITEMS } from '../lib/modes/whodunitItems';
 import { WhodunitItemPicker } from './WhodunitItemPicker';
 import { renderThumbnail } from '../lib/thumbnail';
-import { href, navigate } from '../router';
+import { href, navigate, useLeaveGuard } from '../router';
 import { shareLink, shareUrl } from '../lib/share';
 import { IconChevronDown, IconCopy, IconGrip, IconEye, IconInfo, IconMinus, IconMore, IconPlay, IconPlus, IconPrinter, IconRedo, IconSave, IconShare, IconShuffle, IconSliders, IconUndo, IconUpload, IconX, ModeChip } from './Icons';
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
@@ -230,7 +230,7 @@ export function WhodunitEditor({ id }: { id: string | null }) {
       setSavedAt(now);
       if (!id) {
         handoff.set(recId, { history: history.state, view, zoom });
-        navigate(`/whodunit/${recId}`);
+        navigate(`/whodunit/${recId}`, { force: true });
       }
       return recId;
     } catch (e) {
@@ -262,22 +262,16 @@ export function WhodunitEditor({ id }: { id: string | null }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [save, history.undo, history.redo]);
 
-  useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => {
-      if (dirty) e.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useLeaveGuard(dirty ? t.unsavedLeave : null);
 
   const print = async () => {
     const recId = dirty || !id ? await save() : id;
-    if (recId) navigate(`/print/${recId}`);
+    if (recId) navigate(`/print/${recId}`, { force: true });
   };
 
   const play = async () => {
     const recId = dirty || !id ? await save() : id;
-    if (recId) navigate(`/play/${recId}`);
+    if (recId) navigate(`/play/${recId}`, { force: true });
   };
 
   // Saves first, so the link and the gallery hold the same case.
@@ -300,7 +294,7 @@ export function WhodunitEditor({ id }: { id: string | null }) {
     if (!rec) return;
     try {
       const copy = await duplicateMosaic(rec, t.gallery.copyTitle(rec.title || t.untitled));
-      navigate(`/whodunit/${copy.id}`);
+      navigate(`/whodunit/${copy.id}`, { force: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -346,10 +340,10 @@ export function WhodunitEditor({ id }: { id: string | null }) {
           {saving ? e_.saving : dirty ? e_.unsaved : savedAt ? e_.saved(new Date(savedAt).toLocaleTimeString(t.locale, { hour: '2-digit', minute: '2-digit' })) : ''}
         </span>
         <div className="history-buttons" role="group" aria-label={e_.history}>
-          <button className="btn ghost icon-only" onClick={history.undo} disabled={!history.canUndo} aria-label={e_.undo} title={e_.undoTitle}>
+          <button className="btn ghost icon-only" onClick={history.undo} disabled={!history.canUndo} aria-label={e_.undo} data-tip={e_.undoTitle}>
             <IconUndo size={18} />
           </button>
-          <button className="btn ghost icon-only" onClick={history.redo} disabled={!history.canRedo} aria-label={e_.redo} title={e_.redoTitle}>
+          <button className="btn ghost icon-only" onClick={history.redo} disabled={!history.canRedo} aria-label={e_.redo} data-tip={e_.redoTitle}>
             <IconRedo size={18} />
           </button>
         </div>
@@ -367,11 +361,11 @@ export function WhodunitEditor({ id }: { id: string | null }) {
               { value: 'preview', label: e_.preview, icon: <IconEye size={16} /> },
             ]}
           />
-          <button className="btn save-btn" onClick={() => void save()} disabled={saving} title={e_.saveTitle} aria-label={e_.save}>
+          <button className="btn save-btn" onClick={() => void save()} disabled={saving} data-tip={e_.saveTitle} aria-label={e_.save}>
             <IconSave size={17} />
             <span>{e_.save}</span>
           </button>
-          <button className="btn icon-only" onClick={() => void play()} aria-label={t.play.play} title={t.play.play}>
+          <button className="btn icon-only" onClick={() => void play()} aria-label={t.play.play} data-tip={t.play.play}>
             <IconPlay size={18} />
           </button>
           <Menu label={e_.moreActions} triggerClassName="btn icon-only" trigger={<IconMore size={18} />}>
@@ -426,7 +420,7 @@ export function WhodunitEditor({ id }: { id: string | null }) {
                       oneInput.current?.click();
                     }}
                     aria-label={w.choosePhoto(shown)}
-                    title={w.choosePhoto(shown)}
+                    data-tip={w.choosePhoto(shown)}
                   >
                     {person.photo ? <img src={person.photo} alt="" /> : <span>{labels[i]}</span>}
                   </button>
@@ -435,11 +429,11 @@ export function WhodunitEditor({ id }: { id: string | null }) {
                     <input value={person.name} maxLength={18} aria-label={w.nameOf(role(i))} onChange={(e) => setPerson(i, { name: e.target.value }, `name${i}`)} />
                   </label>
                   {person.photo && (
-                    <button className="btn ghost small icon-only" onClick={() => setPerson(i, { photo: undefined })} aria-label={w.removePhoto(shown)} title={w.removePhoto(shown)}>
+                    <button className="btn ghost small icon-only" onClick={() => setPerson(i, { photo: undefined })} aria-label={w.removePhoto(shown)} data-tip={w.removePhoto(shown)}>
                       <IconX size={16} />
                     </button>
                   )}
-                  <button className="sort-handle" {...sortable.handleProps(i)} aria-label={w.reorderTitle(shown, role(i))} title={w.reorder}>
+                  <button className="sort-handle" {...sortable.handleProps(i)} aria-label={w.reorderTitle(shown, role(i))} data-tip={w.reorder}>
                     <IconGrip size={18} />
                   </button>
                 </li>
@@ -468,7 +462,7 @@ export function WhodunitEditor({ id }: { id: string | null }) {
             />
           </div>
           <div className="panel-row">
-            <button className="btn small" onClick={() => setDoc((prev) => ({ ...prev, seed: randomSeed() }))} title={w.newCaseHint}>
+            <button className="btn small" onClick={() => setDoc((prev) => ({ ...prev, seed: randomSeed() }))} data-tip={w.newCaseHint}>
               <IconShuffle size={16} /> {w.newCase}
             </button>
           </div>
@@ -514,7 +508,7 @@ export function WhodunitEditor({ id }: { id: string | null }) {
             <ModeChip mode="whodunit" name={t.modes.whodunit.name} />
             <span>{puzzleSummary(puzzle, t)}</span>
             <span>{w.statements(puzzle.clues.length)}</span>
-            <span className="check check-unique" title={e_.oneAnswerTitle.whodunit}>
+            <span className="check check-unique" data-tip={e_.oneAnswerTitle.whodunit}>
               {e_.oneAnswer}
             </span>
           </span>
@@ -522,7 +516,7 @@ export function WhodunitEditor({ id }: { id: string | null }) {
             <button className="btn ghost icon-only" onClick={() => zoomOut && setZoom(zoomOut)} disabled={!zoomOut} aria-label={e_.zoomOut}>
               <IconMinus size={16} />
             </button>
-            <button className="zoom-value" onClick={() => setZoom(100)} title={e_.resetZoom}>
+            <button className="zoom-value" onClick={() => setZoom(100)} data-tip={e_.resetZoom}>
               {zoom}%
             </button>
             <button className="btn ghost icon-only" onClick={() => zoomIn && setZoom(zoomIn)} disabled={!zoomIn} aria-label={e_.zoomIn}>

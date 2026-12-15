@@ -62,7 +62,7 @@ export function Menu({
         type="button"
         className={triggerClassName}
         aria-label={label}
-        title={triggerClassName.includes('icon-only') ? label : undefined}
+        data-tip={triggerClassName.includes('icon-only') ? label : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
@@ -134,7 +134,7 @@ export function Segmented<T extends string>({
           aria-pressed={o.value === value}
           // Keeps a name when narrow layouts show only the icon.
           aria-label={typeof o.label === 'string' ? o.label : undefined}
-          title={o.title ?? (typeof o.label === 'string' && o.icon ? o.label : undefined)}
+          data-tip={o.title ?? (typeof o.label === 'string' && o.icon ? o.label : undefined)}
           onClick={() => onChange(o.value)}
         >
           {o.icon}
@@ -169,7 +169,7 @@ export function Slider({
 }) {
   const p = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0;
   return (
-    <label className="slider" title={hint}>
+    <label className="slider" data-tip={hint}>
       <span className="slider-label">
         {label}
         <output>{format ? format(value) : value}</output>
@@ -189,7 +189,7 @@ export function Slider({
 
 export function Toggle({ label, checked, onChange, hint }: { label: ReactNode; checked: boolean; onChange: (v: boolean) => void; hint?: string }) {
   return (
-    <label className="toggle" title={hint}>
+    <label className="toggle" data-tip={hint}>
       <span>{label}</span>
       <input type="checkbox" role="switch" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>

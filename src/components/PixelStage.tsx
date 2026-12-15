@@ -318,7 +318,7 @@ export function PixelToolbar({ grid, edits, tools, onTools, onEdits }: ToolbarPr
               role="radio"
               aria-checked={on}
               className={`swatch ${on ? 'on' : ''}`}
-              title={s.label}
+              data-tip={s.label}
               aria-label={s.label}
               onClick={() => onTools({ token: s.token, tool: tools.tool === 'pick' || tools.tool === 'revert' ? 'pencil' : tools.tool })}
             >

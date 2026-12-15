@@ -106,7 +106,7 @@ export function PlayFrame({
               <span className="play-progress-bar" style={{ width: `${pct}%` }} />
             </span>
             <span className="play-done">{pl.done(pct)}</span>
-            <span className="play-time" title={pl.time}>
+            <span className="play-time" data-tip={pl.time}>
               {formatTime(elapsed)}
             </span>
           </span>
@@ -158,22 +158,22 @@ export function PlayFrame({
         )}
         <div className="play-actions">
           {status && <span className="play-status">{status}</span>}
-          <button className="btn ghost icon-only" onClick={session.undo} disabled={!session.canUndo} aria-label={pl.undo} title={pl.undo}>
+          <button className="btn ghost icon-only" onClick={session.undo} disabled={!session.canUndo} aria-label={pl.undo} data-tip={pl.undo}>
             <IconUndo size={18} />
           </button>
-          <button className="btn ghost icon-only" onClick={session.redo} disabled={!session.canRedo} aria-label={pl.redo} title={pl.redo}>
+          <button className="btn ghost icon-only" onClick={session.redo} disabled={!session.canRedo} aria-label={pl.redo} data-tip={pl.redo}>
             <IconRedo size={18} />
           </button>
           <span className="play-zoom">
-            <button className="btn ghost icon-only" onClick={() => onZoom(1 / 1.25)} aria-label={t.editor.zoomOut} title={t.editor.zoomOut}>
+            <button className="btn ghost icon-only" onClick={() => onZoom(1 / 1.25)} aria-label={t.editor.zoomOut} data-tip={t.editor.zoomOut}>
               <IconMinus size={16} />
             </button>
-            <button className="btn ghost icon-only" onClick={() => onZoom(1.25)} aria-label={t.editor.zoomIn} title={t.editor.zoomIn}>
+            <button className="btn ghost icon-only" onClick={() => onZoom(1.25)} aria-label={t.editor.zoomIn} data-tip={t.editor.zoomIn}>
               <IconPlus size={16} />
             </button>
           </span>
           {onCheck && (
-            <button className="btn" onClick={onCheck} disabled={solved} title={checkTitle ?? pl.checkTitle}>
+            <button className="btn" onClick={onCheck} disabled={solved} data-tip={checkTitle ?? pl.checkTitle}>
               <IconCheck size={17} />
               <span>{checkLabel ?? pl.check}</span>
             </button>
@@ -203,7 +203,7 @@ export function PlayFrame({
 /** A toolbar button for picking a tool. */
 export function ToolButton({ on, label, onClick, children, compact, className }: { on: boolean; label: string; onClick: () => void; children: ReactNode; compact?: boolean; className?: string }) {
   return (
-    <button type="button" className={`play-tool ${on ? 'on' : ''} ${compact ? 'has-code' : ''} ${className ?? ''}`} aria-pressed={on} aria-label={label} title={label} onClick={onClick}>
+    <button type="button" className={`play-tool ${on ? 'on' : ''} ${compact ? 'has-code' : ''} ${className ?? ''}`} aria-pressed={on} aria-label={label} data-tip={label} onClick={onClick}>
       {children}
       {!compact && <span className="play-tool-label">{label}</span>}
     </button>

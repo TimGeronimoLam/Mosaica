@@ -13,6 +13,7 @@ export const de: Messages = {
   dismiss: 'Schließen',
   backToMosaics: 'Zurück zu deinen Mosaiken',
   notFound: 'Seite nicht gefunden',
+  unsavedLeave: 'Ohne Speichern verlassen? Deine Änderungen gehen verloren.',
   crashed: 'Auf dieser Seite ist etwas schiefgegangen.',
   crashedHint: 'Deine gespeicherten Mosaike sind sicher. Geh zurück und versuch es noch einmal; passiert es wieder, ist das Rätsel vielleicht beschädigt.',
   language: 'Sprache',
@@ -537,7 +538,6 @@ export const de: Messages = {
     itemsFull: (max) => `Das sind ${max}: nimm eins heraus, um ein anderes hinzuzufügen.`,
     anywhere: 'Überall',
     statements: (n) => `${n} ${plural(n, 'Aussage', 'Aussagen')}`,
-    leave: 'Den Krimi-Editor öffnen? Nicht gespeicherte Änderungen an diesem Mosaik gehen verloren.',
   },
 
   photo: {

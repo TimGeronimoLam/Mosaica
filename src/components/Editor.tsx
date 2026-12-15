@@ -14,7 +14,7 @@ import { randomSeed } from '../lib/rng';
 import { SAMPLES, sampleFile, sampleUrl, type SampleId } from '../lib/samples';
 import { renderThumbnail } from '../lib/thumbnail';
 import { flipView, rotateView, transformedAspect } from '../lib/transform';
-import { href, navigate } from '../router';
+import { href, navigate, useLeaveGuard } from '../router';
 import { Logo } from './Header';
 import {
   IconChevronDown,
@@ -254,7 +254,7 @@ export function Editor({ id }: { id: string | null }) {
     const d = MODE_BY_ID[m];
     if (d.standalone) {
       // A whodunit is built from several photos in its own editor.
-      if (!dirty || window.confirm(t.whodunit.leave)) navigate(editorPath(m));
+      navigate(editorPath(m));
       return;
     }
     setDoc((prev) => {
@@ -378,7 +378,7 @@ export function Editor({ id }: { id: string | null }) {
       setSavedAt(now);
       if (!id) {
         handoff.set(recId, { history: history.state, savedDoc: doc, view, zoom, pane, photoTools, pixelTools });
-        navigate(`/edit/${recId}`);
+        navigate(`/edit/${recId}`, { force: true });
       }
       return recId;
     } catch (e) {
@@ -410,22 +410,16 @@ export function Editor({ id }: { id: string | null }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [save, history.undo, history.redo]);
 
-  useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => {
-      if (dirty) e.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useLeaveGuard(dirty ? t.unsavedLeave : null);
 
   const print = async () => {
     const recId = dirty || !id ? await save() : id;
-    if (recId) navigate(`/print/${recId}`);
+    if (recId) navigate(`/print/${recId}`, { force: true });
   };
 
   const play = async () => {
     const recId = dirty || !id ? await save() : id;
-    if (recId) navigate(`/play/${recId}`);
+    if (recId) navigate(`/play/${recId}`, { force: true });
   };
 
   const share = async () => {
@@ -446,7 +440,7 @@ export function Editor({ id }: { id: string | null }) {
     if (!rec) return;
     try {
       const copy = await duplicateMosaic(rec, t.gallery.copyTitle(rec.title || t.untitled));
-      navigate(`/edit/${copy.id}`);
+      navigate(`/edit/${copy.id}`, { force: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -575,10 +569,10 @@ export function Editor({ id }: { id: string | null }) {
           {saving ? e_.saving : dirty ? e_.unsaved : savedAt ? e_.saved(new Date(savedAt).toLocaleTimeString(t.locale, { hour: '2-digit', minute: '2-digit' })) : ''}
         </span>
         <div className="history-buttons" role="group" aria-label={e_.history}>
-          <button className="btn ghost icon-only" onClick={history.undo} disabled={!history.canUndo} aria-label={e_.undo} title={e_.undoTitle}>
+          <button className="btn ghost icon-only" onClick={history.undo} disabled={!history.canUndo} aria-label={e_.undo} data-tip={e_.undoTitle}>
             <IconUndo size={18} />
           </button>
-          <button className="btn ghost icon-only" onClick={history.redo} disabled={!history.canRedo} aria-label={e_.redo} title={e_.redoTitle}>
+          <button className="btn ghost icon-only" onClick={history.redo} disabled={!history.canRedo} aria-label={e_.redo} data-tip={e_.redoTitle}>
             <IconRedo size={18} />
           </button>
         </div>
@@ -596,12 +590,12 @@ export function Editor({ id }: { id: string | null }) {
               { value: 'preview', label: e_.preview, icon: <IconEye size={16} /> },
             ]}
           />
-          <button className="btn save-btn" onClick={() => void save()} disabled={!source || saving} title={e_.saveTitle} aria-label={e_.save}>
+          <button className="btn save-btn" onClick={() => void save()} disabled={!source || saving} data-tip={e_.saveTitle} aria-label={e_.save}>
             <IconSave size={17} />
             <span>{e_.save}</span>
           </button>
           {puzzle && (
-            <button className="btn icon-only" onClick={() => void play()} aria-label={t.play.play} title={t.play.play}>
+            <button className="btn icon-only" onClick={() => void play()} aria-label={t.play.play} data-tip={t.play.play}>
               <IconPlay size={18} />
             </button>
           )}
@@ -645,7 +639,7 @@ export function Editor({ id }: { id: string | null }) {
             role="button"
             tabIndex={0}
             aria-label={source ? e_.editPhoto : e_.chooseImage}
-            title={source ? e_.editPhotoTitle : undefined}
+            data-tip={source ? e_.editPhotoTitle : undefined}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -671,16 +665,16 @@ export function Editor({ id }: { id: string | null }) {
             <>
               <div className="panel-row">
                 <div className="icon-group" role="group" aria-label={e_.orientation}>
-                  <button className="btn small icon-only" onClick={() => turn(-1)} aria-label={e_.rotateLeft} title={e_.rotateLeft}>
+                  <button className="btn small icon-only" onClick={() => turn(-1)} aria-label={e_.rotateLeft} data-tip={e_.rotateLeft}>
                     <IconRotateLeft size={17} />
                   </button>
-                  <button className="btn small icon-only" onClick={() => turn(1)} aria-label={e_.rotateRight} title={e_.rotateRight}>
+                  <button className="btn small icon-only" onClick={() => turn(1)} aria-label={e_.rotateRight} data-tip={e_.rotateRight}>
                     <IconRotateRight size={17} />
                   </button>
-                  <button className="btn small icon-only" onClick={() => update(flipView(settings, 'h'))} aria-label={e_.mirror} title={e_.mirror} aria-pressed={settings.flipH}>
+                  <button className="btn small icon-only" onClick={() => update(flipView(settings, 'h'))} aria-label={e_.mirror} data-tip={e_.mirror} aria-pressed={settings.flipH}>
                     <IconFlipH size={17} />
                   </button>
-                  <button className="btn small icon-only" onClick={() => update(flipView(settings, 'v'))} aria-label={e_.flip} title={e_.flip} aria-pressed={settings.flipV}>
+                  <button className="btn small icon-only" onClick={() => update(flipView(settings, 'v'))} aria-label={e_.flip} data-tip={e_.flip} aria-pressed={settings.flipV}>
                     <IconFlipV size={17} />
                   </button>
                 </div>
@@ -703,13 +697,13 @@ export function Editor({ id }: { id: string | null }) {
           </h2>
           <div className="mode-list">
             {MODES.filter((m) => !m.standalone).map((m) => (
-              <button key={m.id} className={`mode-card ${m.id === mode ? 'active' : ''}`} aria-pressed={m.id === mode} title={t.modes[m.id].tagline} onClick={() => changeMode(m.id)}>
+              <button key={m.id} className={`mode-card ${m.id === mode ? 'active' : ''}`} aria-pressed={m.id === mode} data-tip={t.modes[m.id].tagline} onClick={() => changeMode(m.id)}>
                 <ModeBadge mode={m.id} size={30} />
                 <span>{t.modes[m.id].name}</span>
               </button>
             ))}
           </div>
-          <button className="mode-aside" onClick={() => changeMode('whodunit')} title={t.modes.whodunit.tagline}>
+          <button className="mode-aside" onClick={() => changeMode('whodunit')} data-tip={t.modes.whodunit.tagline}>
             <ModeBadge mode="whodunit" size={26} />
             <span className="mode-aside-label">{t.modes.whodunit.name}</span>
             <IconArrowRight size={16} />
@@ -768,7 +762,7 @@ export function Editor({ id }: { id: string | null }) {
                 <>
                   <Slider label={e_.threshold} value={settings.threshold} min={5} max={95} onChange={slide('threshold')} format={(v) => `${v}%`} />
                   <div className="panel-row tight">
-                    <button className="btn small" onClick={autoThreshold} title={e_.autoThresholdTitle}>
+                    <button className="btn small" onClick={autoThreshold} data-tip={e_.autoThresholdTitle}>
                       <IconSparkles size={16} /> {e_.autoThreshold}
                     </button>
                   </div>
@@ -846,7 +840,7 @@ export function Editor({ id }: { id: string | null }) {
               {show('maze') && <Slider label={e_.twist} value={settings.mazeTwist} min={0} max={100} onChange={slide('mazeTwist')} format={(v) => `${v}%`} />}
               {usesSeed && (
                 <div className="panel-row">
-                  <button className="btn small" onClick={() => update({ seed: randomSeed() })} title={e_.shuffleHint}>
+                  <button className="btn small" onClick={() => update({ seed: randomSeed() })} data-tip={e_.shuffleHint}>
                     <IconShuffle size={16} /> {e_.shuffle}
                   </button>
                 </div>
@@ -885,7 +879,7 @@ export function Editor({ id }: { id: string | null }) {
                 <span className="step">5</span> {e_.stepCleanup}
               </h2>
               <div className="panel-row">
-                <button className="btn small" onClick={autoFix} disabled={!source} title={e_.autoFixTitle}>
+                <button className="btn small" onClick={autoFix} disabled={!source} data-tip={e_.autoFixTitle}>
                   <IconSparkles size={16} /> {e_.autoFix}
                 </button>
                 <button className="btn small ghost" onClick={() => update(CLEANUP_DEFAULTS)} disabled={cleanupIsDefault}>
@@ -914,12 +908,12 @@ export function Editor({ id }: { id: string | null }) {
                     </button>
                   )}
                   {detailShare > 0 && (
-                    <button className="chip" onClick={() => openPhotoTask('detail')} title={e_.detailTitle}>
+                    <button className="chip" onClick={() => openPhotoTask('detail')} data-tip={e_.detailTitle}>
                       {e_.detailMarked(detailShare < 0.005 ? e_.under1 : String(Math.round(detailShare * 100)))}
                     </button>
                   )}
                   {doc.lineart && (
-                    <button className="chip" onClick={() => openPhotoTask('outlines')} title={e_.outlinesTitle}>
+                    <button className="chip" onClick={() => openPhotoTask('outlines')} data-tip={e_.outlinesTitle}>
                       {e_.outlinesYes}
                     </button>
                   )}
@@ -979,7 +973,7 @@ export function Editor({ id }: { id: string | null }) {
                 <span>{puzzleSummary(puzzle, t)}</span>
                 {analysis && <SolvabilityChip analysis={analysis} t={t} />}
                 {(puzzle.kind === 'fillapix' || puzzle.kind === 'logipix' || puzzle.kind === 'labymage') && (
-                  <span className="check check-unique" title={e_.oneAnswerTitle[puzzle.kind]}>
+                  <span className="check check-unique" data-tip={e_.oneAnswerTitle[puzzle.kind]}>
                     {e_.oneAnswer}
                   </span>
                 )}
@@ -989,7 +983,7 @@ export function Editor({ id }: { id: string | null }) {
                 <button className="btn ghost icon-only" onClick={() => zoomOut && zoomTo(zoomOut)} disabled={!zoomOut} aria-label={e_.zoomOut}>
                   <IconMinus size={16} />
                 </button>
-                <button className="zoom-value" onClick={() => zoomTo(100)} title={e_.resetZoom}>
+                <button className="zoom-value" onClick={() => zoomTo(100)} data-tip={e_.resetZoom}>
                   {zoom}%
                 </button>
                 <button className="btn ghost icon-only" onClick={() => zoomIn && zoomTo(zoomIn)} disabled={!zoomIn} aria-label={e_.zoomIn}>
@@ -1098,7 +1092,7 @@ const pct = (v: number) => (v === 0 ? tr().editor.off : `${v}%`);
 function SolvabilityChip({ analysis, t }: { analysis: NonogramAnalysis; t: Messages }) {
   const n = analysis.ambiguous.length;
   return (
-    <span className={`check check-${analysis.status}`} title={t.editor.checkTitle[analysis.status]}>
+    <span className={`check check-${analysis.status}`} data-tip={t.editor.checkTitle[analysis.status]}>
       {t.editor.check[analysis.status]}
       {analysis.status === 'ambiguous' && t.editor.checkCells(n)}
     </span>
@@ -1113,7 +1107,7 @@ function SampleRow({ onFile }: { onFile: (file: File) => void }) {
       <span className="muted small">{e_.trySample}</span>
       <div className="samples-row">
         {(Object.keys(SAMPLES) as SampleId[]).map((s) => (
-          <button key={s} className="sample" onClick={() => void sampleFile(s, e_.samples[s]).then(onFile)} title={e_.samples[s]} aria-label={e_.samples[s]}>
+          <button key={s} className="sample" onClick={() => void sampleFile(s, e_.samples[s]).then(onFile)} data-tip={e_.samples[s]} aria-label={e_.samples[s]}>
             <img src={sampleUrl(s)} alt="" />
           </button>
         ))}
