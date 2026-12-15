@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ModeId, PixelGrid } from '../types';
+import type { ModeId, PixelGrid, WhodunitObjectKind } from '../types';
 import { MODES, defaultSettings, generatePuzzle } from '../lib/modes';
 import { decodePuzzle, encodePuzzle, validPuzzle } from '../lib/share';
 
@@ -51,5 +51,16 @@ describe('share link validation', () => {
     // A well-formed hand-made one still works.
     const ok = await rawCode({ v: 1, t: 'x', m: 'mystery', p: { kind: 'mystery', width: 2, height: 1, cells: [0, 9] } });
     await expect(decodePuzzle(ok)).resolves.toMatchObject({ title: 'x', mode: 'mystery' });
+  });
+
+  it('accepts any furniture from the collection in a whodunit, and nothing else', () => {
+    const s = { ...defaultSettings('whodunit', 7), whodunitItems: ['piano', 'toilet', 'grill', 'catTree'] as WhodunitObjectKind[] };
+    const p = generatePuzzle('whodunit', grid(MODES.find((m) => m.id === 'whodunit')!.kind(s)), s);
+    expect(validPuzzle(p)).toBe(true);
+    if (p.kind !== 'whodunit') throw new Error('not a whodunit');
+    expect(validPuzzle({ ...p, objects: [...p.objects, { kind: 'hammock', cells: [0] }] })).toBe(false);
+    expect(validPuzzle({ ...p, objects: [...p.objects, { kind: 'toString', cells: [0] }] })).toBe(false);
+    expect(validPuzzle({ ...p, clues: [...p.clues, { type: 'beside', who: 0, object: 'hammock' }] })).toBe(false);
+    expect(validPuzzle({ ...p, roomKinds: ['kitchen', 'dungeon'] })).toBe(false);
   });
 });

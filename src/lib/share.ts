@@ -1,5 +1,7 @@
 import type { ModeId, Puzzle } from '../types';
 import { MODE_BY_ID } from './modes';
+import { ROOM_TINT } from './modes/whodunit';
+import { isItemKind } from './modes/whodunitItems';
 import { tr } from '../i18n';
 
 /**
@@ -125,9 +127,18 @@ export function validPuzzle(p: unknown): p is Puzzle {
       return (
         people >= 2 &&
         strings(p.roomKinds, 1) &&
+        (p.roomKinds as string[]).every((k) => Object.hasOwn(ROOM_TINT, k)) &&
         ints(p.rooms, 0, (p.roomKinds as string[]).length - 1, n) &&
-        list(p.objects, (o) => isObj(o) && typeof o.kind === 'string' && Array.isArray(o.cells) && o.cells.every(cell)) &&
-        list(p.clues, (c) => isObj(c) && typeof c.type === 'string' && who(c.who) && (c.other === undefined || who(c.other))) &&
+        list(p.objects, (o) => isObj(o) && isItemKind(o.kind) && Array.isArray(o.cells) && o.cells.every(cell)) &&
+        list(
+          p.clues,
+          (c) =>
+            isObj(c) &&
+            typeof c.type === 'string' &&
+            who(c.who) &&
+            (c.other === undefined || who(c.other)) &&
+            (c.type !== 'on' && c.type !== 'beside' ? true : isItemKind(c.object)),
+        ) &&
         Array.isArray(p.solution) && p.solution.length === people && p.solution.every(cell) &&
         who(p.murderer)
       );

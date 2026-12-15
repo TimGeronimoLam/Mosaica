@@ -1,5 +1,7 @@
 import { it } from 'vitest';
 import { blocksCell, generateWhodunit } from '../lib/modes/whodunit';
+import { DEFAULT_ITEMS, randomItems } from '../lib/modes/whodunitItems';
+import { createRng } from '../lib/rng';
 import type { WhodunitClue, WhodunitPuzzle } from '../types';
 
 /** Independent check: try every placement and test every statement literally, as the rules text states it. */
@@ -59,6 +61,17 @@ it('has one answer from the statements alone, without assuming the victim had co
     const p = generateWhodunit({ size, seed, difficulty });
     const sols = brute(p);
     if (sols.length !== 1) bad.push(`${size}/${seed}/${difficulty}: ${sols.length} ${JSON.stringify(sols)} sol=${JSON.stringify(p.solution)}`);
+  }
+  if (bad.length) throw new Error(bad.length + '\n' + bad.slice(0, 10).join('\n'));
+}, 600_000);
+
+it('has one answer with other furniture too', () => {
+  const bad: string[] = [];
+  for (const size of [5, 6]) for (let seed = 1; seed <= 12; seed++) for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+    const items = seed % 2 ? DEFAULT_ITEMS : randomItems(createRng(seed * 101 + size).next);
+    const p = generateWhodunit({ size, seed, difficulty, items });
+    const sols = brute(p);
+    if (sols.length !== 1) bad.push(`${size}/${seed}/${difficulty} ${items.join(',')}: ${sols.length}`);
   }
   if (bad.length) throw new Error(bad.length + '\n' + bad.slice(0, 10).join('\n'));
 }, 600_000);

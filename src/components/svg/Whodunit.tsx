@@ -1,8 +1,10 @@
 import { useId } from 'react';
-import type { WhodunitClue, WhodunitObjectKind, WhodunitPuzzle } from '../../types';
+import type { WhodunitClue, WhodunitPuzzle } from '../../types';
 import { ROOM_TINT, personLabels } from '../../lib/modes/whodunit';
+import { WHODUNIT_ITEMS } from '../../lib/modes/whodunitItems';
 import { useT, type Messages } from '../../i18n';
 import { SvgFrame } from './common';
+import { ObjectIcon } from './WhodunitIcons';
 
 export const W = 200;
 export const BOARD = 150;
@@ -35,6 +37,12 @@ export function clueText(c: WhodunitClue, p: WhodunitPuzzle, t: Messages): strin
   }
 }
 
+/** The rules for this case: they name the things in its flat that can be sat on. */
+export function whodunitRules(p: WhodunitPuzzle, t: Messages): string {
+  const seats = WHODUNIT_ITEMS.filter((i) => i.seat && p.objects.some((o) => o.kind === i.kind)).map((i) => t.whodunit.objects[i.kind].ref);
+  return t.whodunit.rules(seats.length ? new Intl.ListFormat(t.locale, { type: 'conjunction' }).format(seats) : null);
+}
+
 /** Rough width of a string in Helvetica, good enough to wrap lines without measuring. */
 function textWidth(s: string, size: number): number {
   let w = 0;
@@ -60,121 +68,6 @@ function wrap(s: string, size: number, max: number): string[] {
   }
   if (line) lines.push(line);
   return lines;
-}
-
-/** The six things in the flat, drawn in a box one cell high and `w` cells wide. */
-function ObjectIcon({ kind, w = 1 }: { kind: WhodunitObjectKind; w?: number }) {
-  const s = { fill: 'none', stroke: INK, strokeWidth: 0.035, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
-  switch (kind) {
-    case 'bread':
-      return (
-        <g {...s}>
-          <ellipse cx={0.5} cy={0.58} rx={0.33} ry={0.24} fill="#e3b574" />
-          <path d="M.27 .56Q.34 .4 .43 .52M.42 .5Q.5 .34 .58 .5M.57 .52Q.66 .4 .73 .56" stroke="#8a5a22" />
-          <path d="M.3 .72Q.5 .8 .7 .72" stroke="#b98443" />
-        </g>
-      );
-    case 'crochet':
-      return (
-        <g {...s}>
-          <path d="M.56 .44L.83 .19q.07 -.03 .03 .05" stroke="#666" strokeWidth={0.045} />
-          <circle cx={0.44} cy={0.6} r={0.25} fill="#e88fab" />
-          <path d="M.22 .52Q.44 .42 .66 .5M.2 .64Q.44 .54 .69 .64M.27 .77Q.45 .68 .63 .77" stroke="#a84c6b" />
-          <path d="M.66 .72q.1 .14 .22 .02" stroke="#a84c6b" />
-        </g>
-      );
-    case 'bags':
-      return (
-        <g {...s}>
-          <path d="M.58 .46h.2v.34h-.2z" fill="#a9dcb8" />
-          <path d="M.58 .63h.2" strokeDasharray=".03 .04" />
-          <rect x={0.24} y={0.34} width={0.36} height={0.46} rx={0.07} fill="#4f9d69" />
-          <ellipse cx={0.42} cy={0.36} rx={0.18} ry={0.06} fill="#7cc292" />
-          <path d="M.33 .5v.2M.42 .52v.2M.51 .5v.2" stroke="#2f6e45" />
-        </g>
-      );
-    case 'ivy':
-      return (
-        <g {...s}>
-          <path d="M.5 .62Q.47 .4 .33 .3M.5 .62Q.56 .42 .68 .33M.5 .62Q.32 .52 .2 .62M.5 .62Q.7 .52 .8 .66M.5 .62V.42" stroke="#3f7d3a" />
-          {[
-            [0.31, 0.27, -30],
-            [0.7, 0.3, 30],
-            [0.18, 0.64, -60],
-            [0.82, 0.68, 60],
-            [0.5, 0.38, 0],
-          ].map(([x, y, r], i) => (
-            <path key={i} d="M0 .08Q-.1 0 -.06 -.06Q-.02 -.1 0 -.05Q.02 -.1 .06 -.06Q.1 0 0 .08z" transform={`translate(${x} ${y}) rotate(${r})`} fill="#63ad58" stroke="#3f7d3a" strokeWidth={0.025} />
-          ))}
-          <path d="M.37 .62h.26l-.04 .24h-.18z" fill="#c9774f" />
-        </g>
-      );
-    case 'desk': {
-      // A sit-stand desk from the front: telescopic legs on flat feet, a keypad under the top, a screen on it.
-      const legs = [0.27, w - 0.27];
-      const mid = w / 2;
-      return (
-        <g {...s}>
-          {legs.map((x) => (
-            <g key={x}>
-              <rect x={x - 0.11} y={0.84} width={0.22} height={0.045} rx={0.02} fill="#6f757e" />
-              <rect x={x - 0.045} y={0.64} width={0.09} height={0.2} fill="#8d939c" />
-              <rect x={x - 0.028} y={0.46} width={0.056} height={0.18} fill="#c3c8cf" />
-            </g>
-          ))}
-          <path d={`M${legs[0] + 0.03} .5H${legs[1] - 0.03}`} stroke="#8d939c" strokeWidth={0.03} />
-          <rect x={0.08} y={0.4} width={w - 0.16} height={0.07} rx={0.025} fill="#d2a56d" />
-          <rect x={w - 0.24} y={0.47} width={0.12} height={0.045} rx={0.01} fill="#3c4048" stroke="none" />
-          <path d={`M${mid} .56v.22M${mid - 0.06} .62l.06 -.07l.06 .07M${mid - 0.06} .72l.06 .07l.06 -.07`} stroke="#555" />
-          <path d={`M${mid} .34v.06M${mid - 0.08} .4h.16`} strokeWidth={0.04} />
-          <rect x={mid - 0.19} y={0.12} width={0.38} height={0.23} rx={0.025} fill="#dfe9f3" />
-          {w > 1 && (
-            <>
-              <path d="M.3 .4v-.1h.1v.1zM.4 .32q.06 0 .06 .03t-.06 .03" fill="#fff" />
-              <path d={`M${w - 0.5} .39h.26l-.03 -.03h-.2z`} fill="#b9bec6" />
-            </>
-          )}
-        </g>
-      );
-    }
-    case 'futon': {
-      // A real futon: a thick tufted cotton mattress folded over a low slatted wooden frame.
-      const wood = '#b98a55';
-      const tufts: number[] = [];
-      for (let x = 0.3; x < w - 0.25; x += 0.2) tufts.push(x);
-      return (
-        <g {...s}>
-          <path d={`M.2 .76v.08M${w - 0.2} .76v.08`} strokeWidth={0.05} />
-          <rect x={0.14} y={0.69} width={w - 0.28} height={0.07} rx={0.015} fill={wood} />
-          <path d={tufts.map((x) => `M${x - 0.1} .7v.05`).join('')} stroke="#7d5a30" strokeWidth={0.02} />
-          <rect x={0.15} y={0.2} width={w - 0.3} height={0.33} rx={0.09} fill="#efe4c9" />
-          <rect x={0.13} y={0.49} width={w - 0.26} height={0.2} rx={0.09} fill="#e6d8b6" />
-          {tufts.map((x) => (
-            <g key={x} fill="#8a6a3c" stroke="none">
-              <circle cx={x} cy={0.36} r={0.018} />
-              <circle cx={x} cy={0.59} r={0.018} />
-            </g>
-          ))}
-          <rect x={0.06} y={0.4} width={0.09} height={0.06} rx={0.02} fill={wood} />
-          <rect x={w - 0.15} y={0.4} width={0.09} height={0.06} rx={0.02} fill={wood} />
-          <path d={`M.105 .46v.38M${w - 0.105} .46v.38`} stroke={wood} strokeWidth={0.06} strokeLinecap="butt" />
-          <path d={`M.075 .46v.38M.135 .46v.38M${w - 0.135} .46v.38M${w - 0.075} .46v.38`} strokeWidth={0.02} />
-        </g>
-      );
-    }
-    case 'bong':
-      return (
-        <g {...s}>
-          <path d="M.6 .66L.78 .46" stroke="#666" strokeWidth={0.05} />
-          <path d="M.72 .46h.13l-.03 -.09h-.07z" fill="#8d8d8d" />
-          <path d="M.38 .2v.34a.19 .19 0 1 0 .14 0v-.34z" fill="#d3ece3" />
-          <path d="M.275 .7a.19 .19 0 0 0 .35 0z" fill="#86c8b4" stroke="none" />
-          <path d="M.38 .2v.34a.19 .19 0 1 0 .14 0v-.34z" />
-          <path d="M.35 .2h.2" strokeWidth={0.05} />
-          <path d="M.38 .38h.14" stroke="#7fb5a5" />
-        </g>
-      );
-  }
 }
 
 /** A person: their photo in a circle, or their letter. */
@@ -224,14 +117,41 @@ export function Token({
   );
 }
 
-/** Height of the floor plan with its legend of objects. */
-export function whodunitBoardHeight(p: WhodunitPuzzle): number {
-  const kinds = new Set(p.objects.map((o) => o.kind)).size;
-  return BY + BOARD + 5 + Math.ceil(kinds / 3) * 9 + 2;
+const LEGEND_ROW = 9;
+const LEGEND_SLOTS = 3;
+const LEGEND_SLOT_W = (W - 8) / LEGEND_SLOTS;
+const LEGEND_TEXT = 3.5;
+
+/**
+ * Where each object of the flat goes in the legend below the floor plan: three slots per row, in catalogue
+ * order, with a long name taking two or three slots. Long entries are placed after the short ones so the
+ * short ones pack tightly.
+ */
+export function objectLegend(p: WhodunitPuzzle, t: Messages) {
+  const present = new Set(p.objects.map((o) => o.kind));
+  const entries = WHODUNIT_ITEMS.filter((i) => present.has(i.kind)).map(({ kind }) => {
+    const need = 16 + textWidth(t.whodunit.objects[kind].name, LEGEND_TEXT) + 2;
+    return { kind, span: Math.min(LEGEND_SLOTS, Math.ceil(need / LEGEND_SLOT_W)) };
+  });
+  entries.sort((a, b) => a.span - b.span);
+  let row = 0;
+  let slot = 0;
+  const placed = entries.map((e) => {
+    if (slot + e.span > LEGEND_SLOTS) {
+      row++;
+      slot = 0;
+    }
+    const at = { ...e, x: 4 + slot * LEGEND_SLOT_W, row };
+    slot += e.span;
+    return at;
+  });
+  return { entries: placed, rows: placed.length ? row + 1 : 0 };
 }
 
-/** The desk comes last: its name is long (in German above all) and gets a legend row to itself. */
-const OBJECT_ORDER: WhodunitObjectKind[] = ['bread', 'crochet', 'bags', 'ivy', 'futon', 'bong', 'desk'];
+/** Height of the floor plan with its legend of objects. */
+export function whodunitBoardHeight(p: WhodunitPuzzle, t: Messages): number {
+  return BY + BOARD + 5 + objectLegend(p, t).rows * LEGEND_ROW + 2;
+}
 
 /** The whole sheet, or with `boardOnly` just the floor plan and its legend (for playing, where the statements are shown as text). */
 export function WhodunitSvg({ puzzle: p, solution, boardOnly = false }: { puzzle: WhodunitPuzzle; solution: boolean; boardOnly?: boolean }) {
@@ -254,11 +174,8 @@ export function WhodunitSvg({ puzzle: p, solution, boardOnly = false }: { puzzle
   for (let i = 1; i < n; i++) grid.push(`M${BX + i * cell} ${BY}v${BOARD}M${BX} ${BY + i * cell}h${BOARD}`);
 
   // Legend of the objects that are in this flat.
-  const kinds = OBJECT_ORDER.filter((k) => p.objects.some((o) => o.kind === k));
+  const legend = objectLegend(p, t);
   const legendY = BY + BOARD + 5;
-  const perRow = 3;
-  const legendW = (W - 8) / perRow;
-  const legendRows = Math.ceil(kinds.length / perRow);
 
   // Suspect cards in two columns; each row is as tall as its taller card.
   const colW = (W - 12) / 2;
@@ -272,7 +189,7 @@ export function WhodunitSvg({ puzzle: p, solution, boardOnly = false }: { puzzle
     if (silent) lines.push({ text: w.clue.silent, first: true });
     return { who, person, lines, silent, height: Math.max(15, 7.5 + lines.length * lead + 1.5) };
   });
-  let y = legendY + legendRows * 9 + 4;
+  let y = legendY + legend.rows * LEGEND_ROW + 4;
   const placed = cards.map((card, i) => {
     const mate = cards[i % 2 === 0 ? i + 1 : i - 1];
     const rowH = Math.max(card.height, mate?.height ?? 0);
@@ -281,7 +198,7 @@ export function WhodunitSvg({ puzzle: p, solution, boardOnly = false }: { puzzle
     return pos;
   });
   if (cards.length % 2 === 1) y += placed[placed.length - 1].rowH + 3;
-  const H = boardOnly ? whodunitBoardHeight(p) : y + 1;
+  const H = boardOnly ? whodunitBoardHeight(p, t) : y + 1;
 
   return (
     <SvgFrame width={W} height={H} className="whodunit-svg">
@@ -345,16 +262,15 @@ export function WhodunitSvg({ puzzle: p, solution, boardOnly = false }: { puzzle
         <circle cx={0} cy={18} r={0.9} fill={INK} />
       </g>
 
-      {kinds.map((kind, i) => {
-        const x = 4 + (i % perRow) * legendW;
-        const ly = legendY + Math.floor(i / perRow) * 9;
+      {legend.entries.map(({ kind, x, row }) => {
+        const ly = legendY + row * LEGEND_ROW;
         const wide = p.objects.some((o) => o.kind === kind && o.cells.length > 1) ? 2 : 1;
         return (
           <g key={kind}>
             <g transform={`translate(${x + (wide === 1 ? 3.5 : 0)} ${ly}) scale(7)`}>
               <ObjectIcon kind={kind} w={wide} />
             </g>
-            <text x={x + 16} y={ly + 4.6} fontSize={3.5} fill="#222">
+            <text x={x + 16} y={ly + 4.6} fontSize={LEGEND_TEXT} fill="#222">
               {w.objects[kind].name}
             </text>
           </g>

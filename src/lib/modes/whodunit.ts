@@ -10,6 +10,9 @@ import type {
   WhodunitRoomKind,
 } from '../../types';
 import { createRng, type Rng } from '../rng';
+import { ITEM_BY_KIND, ORIGINAL_ITEMS, blocksCell, furnishingOrder } from './whodunitItems';
+
+export { blocksCell };
 
 /*
  * Whodunit: a flat seen from above, split into rooms and furnished with a few
@@ -35,11 +38,6 @@ export const ROOM_TINT: Record<WhodunitRoomKind, string> = {
   balcony: '#e2f3df',
   bathroom: '#dcf2f2',
 };
-
-/** Objects nobody can stand on. The futon is the exception: you can sit on it. */
-export function blocksCell(kind: WhodunitObjectKind): boolean {
-  return kind !== 'futon';
-}
 
 export function defaultPeople(count: number): WhodunitPerson[] {
   return DEFAULT_NAMES.slice(0, count).map((name) => ({ name }));
@@ -100,18 +98,7 @@ function makeRooms(n: number, rng: Rng): { rooms: number[]; kinds: WhodunitRoomK
   return { rooms, kinds };
 }
 
-/** Where each object belongs, most fitting room first. */
-const HOMES: Record<WhodunitObjectKind, WhodunitRoomKind[]> = {
-  bread: ['kitchen'],
-  futon: ['living', 'bedroom', 'study'],
-  desk: ['study', 'bedroom', 'living'],
-  crochet: ['living', 'bedroom', 'balcony'],
-  bags: ['hallway', 'kitchen', 'balcony'],
-  bong: ['balcony', 'living', 'bedroom'],
-  ivy: ['balcony', 'bathroom', 'living', 'study', 'bedroom', 'hallway', 'kitchen'],
-};
-
-function furnish(n: number, rooms: number[], kinds: WhodunitRoomKind[], rng: Rng): WhodunitObject[] {
+function furnish(n: number, rooms: number[], kinds: WhodunitRoomKind[], items: readonly WhodunitObjectKind[], rng: Rng): WhodunitObject[] {
   const taken = new Array<boolean>(n * n).fill(false);
   const roomCells = kinds.map((_, r) => rooms.map((v, c) => (v === r ? c : -1)).filter((c) => c >= 0));
   const used = kinds.map(() => 0);
@@ -125,7 +112,7 @@ function furnish(n: number, rooms: number[], kinds: WhodunitRoomKind[], rng: Rng
   };
 
   const place = (kind: WhodunitObjectKind, wide: boolean, skipRooms: number[] = []): number => {
-    const preferred = HOMES[kind].map((k) => kinds.indexOf(k)).filter((r) => r >= 0);
+    const preferred = ITEM_BY_KIND[kind].homes.map((k) => kinds.indexOf(k)).filter((r) => r >= 0);
     const others = rng.shuffle(kinds.map((_, r) => r).filter((r) => !preferred.includes(r)));
     for (const r of [...preferred, ...others]) {
       if (skipRooms.includes(r)) continue;
@@ -149,17 +136,15 @@ function furnish(n: number, rooms: number[], kinds: WhodunitRoomKind[], rng: Rng
     return -1;
   };
 
-  if (place('futon', true) < 0) place('futon', false);
-  if (n < 6 || place('desk', true) < 0) place('desk', false);
-  place('bread', false);
-  place('crochet', false);
-  place('bags', false);
-  place('bong', false);
-  // Devil's ivy grows everywhere: a few pots, each in a different room.
-  const ivyRooms: number[] = [];
-  for (let i = 0; i < (n >= 7 ? 3 : 2); i++) {
-    const r = place('ivy', false, ivyRooms);
-    if (r >= 0) ivyRooms.push(r);
+  for (const item of furnishingOrder(items)) {
+    if (item.copies) {
+      // Things that come several times go in different rooms.
+      const used: number[] = [];
+      for (let i = 0; i < item.copies(n); i++) {
+        const r = place(item.kind, false, used);
+        if (r >= 0) used.push(r);
+      }
+    } else if (n < (item.wideFrom ?? Infinity) || place(item.kind, true) < 0) place(item.kind, false);
   }
   return objects;
 }
@@ -203,7 +188,7 @@ function makeBoard(n: number, rooms: number[], objects: WhodunitObject[]): Board
     const y = Math.floor(c / n);
     const look = (d: number) => {
       const k = objectAt[c + d];
-      // Sitting on the futon is not "beside" it, and nothing is beside you through a wall.
+      // Sitting on a seat is not "beside" it, and nothing is beside you through a wall.
       if (k && k !== own && rooms[c + d] === rooms[c]) set.add(k);
     };
     if (x > 0) look(-1);
@@ -395,6 +380,8 @@ export interface WhodunitOptions {
   seed: number;
   /** Victim first, then the suspects. Missing people get default names. */
   people?: WhodunitPerson[];
+  /** What the flat is furnished with; the original set when left out. */
+  items?: readonly WhodunitObjectKind[];
 }
 
 export function generateWhodunit(opts: WhodunitOptions): WhodunitPuzzle {
@@ -403,7 +390,7 @@ export function generateWhodunit(opts: WhodunitOptions): WhodunitPuzzle {
   for (let attempt = 0; attempt < 500; attempt++) {
     const rng = createRng(opts.seed + attempt * 7919);
     const { rooms, kinds } = makeRooms(n, rng);
-    const objects = furnish(n, rooms, kinds, rng);
+    const objects = furnish(n, rooms, kinds, opts.items ?? ORIGINAL_ITEMS, rng);
     const board = makeBoard(n, rooms, objects);
     const cols = randomPlacement(n, board.blocked, rng);
     if (!cols) continue;

@@ -111,7 +111,7 @@ export const MODES: ModeDef[] = [
     defaultWidth: 6,
     maxWidth: 8,
     standalone: true,
-    generate: (_g, s) => generateWhodunit({ size: s.whodunitSize, difficulty: s.whodunitDifficulty, seed: s.seed }),
+    generate: (_g, s) => generateWhodunit({ size: s.whodunitSize, difficulty: s.whodunitDifficulty, seed: s.seed, items: s.whodunitItems }),
   },
 ];
 

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MosaicRecord, Orientation, PaperSize } from '../types';
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
+import { whodunitRules } from './svg/Whodunit';
 import { Logo } from './Header';
 import { useT } from '../i18n';
 
@@ -82,7 +83,7 @@ export function PuzzleSheet({
             {text.name} · {puzzleSummary(record.puzzle, t)}
           </span>
         </div>
-        {showRules && !solution && <p className="sheet-rules">{text.rules}</p>}
+        {showRules && !solution && <p className="sheet-rules">{record.puzzle.kind === 'whodunit' ? whodunitRules(record.puzzle, t) : text.rules}</p>}
       </div>
       <div className="sheet-body">
         <PuzzleSvg puzzle={record.puzzle} solution={solution} />

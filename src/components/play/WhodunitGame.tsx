@@ -35,7 +35,7 @@ export function WhodunitGame({ data, puzzle: p }: { data: Loaded; puzzle: Whodun
   const [tool, setTool] = useState(() => Math.max(0, s.at.indexOf(-1)));
   const [checked, setChecked] = useState<number[] | null>(null);
 
-  const H = whodunitBoardHeight(p);
+  const H = whodunitBoardHeight(p, t);
   const scroller = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const { scale, setScale, min, max } = useSheetScale(scroller, W, H, cell, 28);

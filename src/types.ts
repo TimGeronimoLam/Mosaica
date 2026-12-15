@@ -111,6 +111,8 @@ export interface MosaicSettings {
   /** Whodunit: people on the floor plan (victim included) and how much the clues give away. */
   whodunitSize: number;
   whodunitDifficulty: WhodunitDifficulty;
+  /** Whodunit: what the flat is furnished with. Cases saved before it could be chosen have none and keep the original set. */
+  whodunitItems?: WhodunitObjectKind[];
   /** Seed for every random choice so a saved puzzle regenerates identically. */
   seed: number;
 }
@@ -235,7 +237,42 @@ export interface DotsPuzzle {
 }
 
 export type WhodunitRoomKind = 'kitchen' | 'living' | 'study' | 'bedroom' | 'hallway' | 'balcony' | 'bathroom';
-export type WhodunitObjectKind = 'bread' | 'crochet' | 'bags' | 'ivy' | 'desk' | 'futon' | 'bong';
+export type WhodunitObjectKind =
+  | 'bread'
+  | 'crochet'
+  | 'bags'
+  | 'ivy'
+  | 'desk'
+  | 'futon'
+  | 'bong'
+  | 'sofa'
+  | 'bed'
+  | 'writingDesk'
+  | 'piano'
+  | 'diningTable'
+  | 'fridge'
+  | 'stove'
+  | 'coffee'
+  | 'armchair'
+  | 'tv'
+  | 'lamp'
+  | 'aquarium'
+  | 'bookshelf'
+  | 'globe'
+  | 'wardrobe'
+  | 'mirror'
+  | 'bathtub'
+  | 'toilet'
+  | 'washer'
+  | 'coatRack'
+  | 'umbrella'
+  | 'clock'
+  | 'deckChair'
+  | 'grill'
+  | 'bicycle'
+  | 'catTree'
+  | 'guitar'
+  | 'plant';
 export type Compass = 'N' | 'E' | 'S' | 'W';
 
 /** A statement about where `who` (an index into `people`) was. */

@@ -4,6 +4,10 @@ import type { SubjectModel } from '../lib/ai/segment';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
+/** The rules of a whodunit, around the sentence on what can be stood or sat on. */
+const whodunitRules = (furniture: string) =>
+  `Work out where everyone was. Every row and every column of the flat holds exactly one person. ${furniture} “Beside” means on the square directly left, right, above or below it in the same room, never through a wall. North is up. The culprit is the one person who was alone in a room with the victim.`;
+
 /** English, the source of truth: every other language must have the same shape. */
 export const en = {
   locale: 'en-GB',
@@ -80,7 +84,7 @@ export const en = {
       name: 'Whodunit',
       tagline: 'A murder mystery starring your photos.',
       rules:
-        'Work out where everyone was. Every row and every column of the flat holds exactly one person. Nobody stands on a square with an object, except the futon, which you can sit on. “Beside” means on the square directly left, right, above or below it in the same room, never through a wall. North is up. The culprit is the one person who was alone in a room with the victim.',
+        whodunitRules('Nobody stands on a square with an object, except things made for sitting on, like a sofa or a bed.'),
     },
   } satisfies Record<ModeId, { name: string; tagline: string; rules: string }>,
 
@@ -466,6 +470,9 @@ export const en = {
       balcony: { name: 'Balcony', at: 'on the balcony' },
       bathroom: { name: 'Bathroom', at: 'in the bathroom' },
     } satisfies Record<WhodunitRoomKind, { name: string; at: string }>,
+    /** The rules for one case, naming what in its flat can be sat on (as a list of `ref`s), if anything. */
+    rules: (seats: string | null) =>
+      whodunitRules(seats ? `Nobody stands on a square with an object, except ${seats}, which you can sit on.` : 'Nobody stands on a square with an object.'),
     /** `ref` is how a statement refers to the object: "stood right beside …". */
     objects: {
       bread: { name: 'Sourdough bread', ref: 'the sourdough bread' },
@@ -475,6 +482,34 @@ export const en = {
       desk: { name: 'Height-adjustable desk', ref: 'the height-adjustable desk' },
       futon: { name: 'Futon', ref: 'the futon' },
       bong: { name: 'Bong', ref: 'the bong' },
+      sofa: { name: 'Sofa', ref: 'the sofa' },
+      bed: { name: 'Bed', ref: 'the bed' },
+      writingDesk: { name: 'Desk', ref: 'the desk' },
+      piano: { name: 'Piano', ref: 'the piano' },
+      diningTable: { name: 'Dining table', ref: 'the dining table' },
+      fridge: { name: 'Fridge', ref: 'the fridge' },
+      stove: { name: 'Stove', ref: 'the stove' },
+      coffee: { name: 'Coffee machine', ref: 'the coffee machine' },
+      armchair: { name: 'Armchair', ref: 'the armchair' },
+      tv: { name: 'TV', ref: 'the TV' },
+      lamp: { name: 'Floor lamp', ref: 'the floor lamp' },
+      aquarium: { name: 'Aquarium', ref: 'the aquarium' },
+      bookshelf: { name: 'Bookshelf', ref: 'the bookshelf' },
+      globe: { name: 'Globe', ref: 'the globe' },
+      wardrobe: { name: 'Wardrobe', ref: 'the wardrobe' },
+      mirror: { name: 'Mirror', ref: 'the mirror' },
+      bathtub: { name: 'Bathtub', ref: 'the bathtub' },
+      toilet: { name: 'Toilet', ref: 'the toilet' },
+      washer: { name: 'Washing machine', ref: 'the washing machine' },
+      coatRack: { name: 'Coat rack', ref: 'the coat rack' },
+      umbrella: { name: 'Umbrella stand', ref: 'the umbrella stand' },
+      clock: { name: 'Grandfather clock', ref: 'the grandfather clock' },
+      deckChair: { name: 'Deck chair', ref: 'the deck chair' },
+      grill: { name: 'Grill', ref: 'the grill' },
+      bicycle: { name: 'Bicycle', ref: 'the bicycle' },
+      catTree: { name: 'Cat tree', ref: 'the cat tree' },
+      guitar: { name: 'Guitar', ref: 'the guitar' },
+      plant: { name: 'Potted plant', ref: 'a potted plant' },
     } satisfies Record<WhodunitObjectKind, { name: string; ref: string }>,
     clue: {
       room: (at: string) => `Was ${at}.`,
@@ -516,6 +551,14 @@ export const en = {
     hard: 'Hard (vague, and some say nothing)',
     newCase: 'New case',
     newCaseHint: 'Deal a new flat, culprit and statements',
+    stepItems: 'Furniture',
+    itemsCount: (n: number, max: number) => `${n} of ${max}`,
+    itemsHint: (min: number, max: number) => `Choose ${min} to ${max} things to put in the flat. Each goes into a room where it belongs, so a small flat may leave some out.`,
+    itemsChange: 'Choose furniture',
+    itemsDefaults: 'Defaults',
+    itemsSurprise: 'Surprise me',
+    itemsFull: (max: number) => `That’s ${max}: take one out to add another.`,
+    anywhere: 'Anywhere',
     stepOther: 'Other puzzles',
     otherTypes: 'Make a picture puzzle instead',
     statements: (n: number) => `${n} ${plural(n, 'statement', 'statements')}`,

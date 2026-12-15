@@ -2,6 +2,9 @@ import type { Messages } from './en';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
+const whodunitRules = (furniture: string) =>
+  `Finde heraus, wo alle waren. In jeder Zeile und jeder Spalte der Wohnung steht genau eine Person. ${furniture} „Neben“ heißt auf dem Feld direkt links, rechts, darüber oder darunter im selben Raum, nie durch eine Wand. Norden ist oben. Schuldig ist die eine Person, die mit dem Opfer allein in einem Raum war.`;
+
 export const de: Messages = {
   locale: 'de-DE',
   appTitle: 'Mosaica — Bilderrätsel aus deinen Fotos',
@@ -77,7 +80,7 @@ export const de: Messages = {
       name: 'Krimi-Rätsel',
       tagline: 'Ein Kriminalfall mit deinen Fotos in den Hauptrollen.',
       rules:
-        'Finde heraus, wo alle waren. In jeder Zeile und jeder Spalte der Wohnung steht genau eine Person. Niemand steht auf einem Feld mit einem Gegenstand, außer auf dem Futon: Dort kann man sitzen. „Neben“ heißt auf dem Feld direkt links, rechts, darüber oder darunter im selben Raum, nie durch eine Wand. Norden ist oben. Schuldig ist die eine Person, die mit dem Opfer allein in einem Raum war.',
+        whodunitRules('Niemand steht auf einem Feld mit einem Gegenstand, außer auf Sitzmöbeln wie Sofa oder Bett.'),
     },
   },
 
@@ -463,6 +466,8 @@ export const de: Messages = {
       balcony: { name: 'Balkon', at: 'auf dem Balkon' },
       bathroom: { name: 'Bad', at: 'im Bad' },
     },
+    rules: (seats) =>
+      whodunitRules(seats ? `Niemand steht auf einem Feld mit einem Gegenstand, außer auf ${seats}: Dort kann man sitzen.` : 'Niemand steht auf einem Feld mit einem Gegenstand.'),
     objects: {
       bread: { name: 'Sauerteigbrot', ref: 'dem Sauerteigbrot' },
       crochet: { name: 'Häkelkorb', ref: 'dem Häkelkorb' },
@@ -471,6 +476,34 @@ export const de: Messages = {
       desk: { name: 'Höhenverstellbarer Schreibtisch', ref: 'dem höhenverstellbaren Schreibtisch' },
       futon: { name: 'Futon', ref: 'dem Futon' },
       bong: { name: 'Bong', ref: 'der Bong' },
+      sofa: { name: 'Sofa', ref: 'dem Sofa' },
+      bed: { name: 'Bett', ref: 'dem Bett' },
+      writingDesk: { name: 'Schreibtisch', ref: 'dem Schreibtisch' },
+      piano: { name: 'Klavier', ref: 'dem Klavier' },
+      diningTable: { name: 'Esstisch', ref: 'dem Esstisch' },
+      fridge: { name: 'Kühlschrank', ref: 'dem Kühlschrank' },
+      stove: { name: 'Herd', ref: 'dem Herd' },
+      coffee: { name: 'Kaffeemaschine', ref: 'der Kaffeemaschine' },
+      armchair: { name: 'Sessel', ref: 'dem Sessel' },
+      tv: { name: 'Fernseher', ref: 'dem Fernseher' },
+      lamp: { name: 'Stehlampe', ref: 'der Stehlampe' },
+      aquarium: { name: 'Aquarium', ref: 'dem Aquarium' },
+      bookshelf: { name: 'Bücherregal', ref: 'dem Bücherregal' },
+      globe: { name: 'Globus', ref: 'dem Globus' },
+      wardrobe: { name: 'Kleiderschrank', ref: 'dem Kleiderschrank' },
+      mirror: { name: 'Spiegel', ref: 'dem Spiegel' },
+      bathtub: { name: 'Badewanne', ref: 'der Badewanne' },
+      toilet: { name: 'Toilette', ref: 'der Toilette' },
+      washer: { name: 'Waschmaschine', ref: 'der Waschmaschine' },
+      coatRack: { name: 'Garderobe', ref: 'der Garderobe' },
+      umbrella: { name: 'Schirmständer', ref: 'dem Schirmständer' },
+      clock: { name: 'Standuhr', ref: 'der Standuhr' },
+      deckChair: { name: 'Liegestuhl', ref: 'dem Liegestuhl' },
+      grill: { name: 'Grill', ref: 'dem Grill' },
+      bicycle: { name: 'Fahrrad', ref: 'dem Fahrrad' },
+      catTree: { name: 'Kratzbaum', ref: 'dem Kratzbaum' },
+      guitar: { name: 'Gitarre', ref: 'der Gitarre' },
+      plant: { name: 'Topfpflanze', ref: 'einer Topfpflanze' },
     },
     clue: {
       room: (at) => `War ${at}.`,
@@ -512,6 +545,14 @@ export const de: Messages = {
     hard: 'Schwer (vage, manche schweigen)',
     newCase: 'Neuer Fall',
     newCaseHint: 'Neue Wohnung, neuer Täter, neue Aussagen',
+    stepItems: 'Einrichtung',
+    itemsCount: (n, max) => `${n} von ${max}`,
+    itemsHint: (min, max) => `Wähle ${min} bis ${max} Dinge für die Wohnung. Jedes kommt in einen Raum, in den es passt; in einer kleinen Wohnung bleibt manches draußen.`,
+    itemsChange: 'Einrichtung wählen',
+    itemsDefaults: 'Standard',
+    itemsSurprise: 'Überrasch mich',
+    itemsFull: (max) => `Das sind ${max}: nimm eins heraus, um ein anderes hinzuzufügen.`,
+    anywhere: 'Überall',
     stepOther: 'Andere Rätsel',
     otherTypes: 'Lieber ein Bilderrätsel erstellen',
     statements: (n) => `${n} ${plural(n, 'Aussage', 'Aussagen')}`,
