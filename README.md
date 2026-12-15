@@ -33,7 +33,8 @@ The editor shows *Solvable by logic* or *One answer* next to the puzzle's size.
 - A careful photo-to-cells converter: renders the crop from the full-resolution photo, keeps edges crisp, chooses palettes by how colours look, and cleans up specks (see below).
 - Undo and redo for every change (Ctrl+Z, Ctrl+Shift+Z).
 - Live preview of the photo, the pixel art, the puzzle and its solution while you adjust settings.
-- Save mosaics in the browser (IndexedDB) and manage them in a gallery: open, duplicate, delete, export and import as JSON.
+- Save mosaics in the browser (IndexedDB) and manage them in a gallery: open, duplicate, delete, export and import as JSON. Solved puzzles show a check with the best time.
+- No picture at hand? The empty editor offers a cat, a balloon and a sunflower to start from.
 - Print a single puzzle (A4 or Letter, with an optional solution page) or build a book: cover, how-to-play page, contents, one puzzle per page and solutions at the back.
 - **Play on screen**: every puzzle type can be solved in the browser with a mouse or a finger, with undo and redo, zoom (pinch, Ctrl + scroll or the buttons; two fingers move a big board), a *Check* that points out mistakes, and progress and time kept per puzzle.
   - Nonograms, colour nonograms, colour by code, Fill-a-Pix and mystery portraits: drag to fill a line, mark cells you know stay empty, pick a colour or shape. Clues fade as their lines are done; on big nonograms they stay in view while the board scrolls.

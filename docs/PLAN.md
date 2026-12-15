@@ -54,11 +54,20 @@ All six steps are done, each in its own commits on `claude/mosaica-polish`:
 
 Saved mosaics keep their old behaviour: new settings get legacy defaults when a mosaic predates them, so everything regenerates exactly as it was saved.
 
+### Polish round 2
+
+- Less text: explanations moved into tooltips, and the gallery and book intros are gone. Difficulty choices are segmented buttons.
+- Photo view: four tasks (Crop, Background, Detail, Outlines). Each shows only its own tools. The sidebar shows chips for what has been done instead of status rows.
+- Play is a button in both editors. Books save themselves once they exist.
+- The gallery marks solved puzzles with the best time. An empty editor offers three sample pictures.
+- Clicking *New mosaic* on the new-mosaic page starts over.
+
 ## 3. Outlook: features and paths to explore
 
 **Playing and sharing**
 
-- Timers, best times and a "no hints used" badge. Puzzle-of-the-day built from a bundled image set.
+- A "no hints used" badge next to the best time. Puzzle-of-the-day built from a bundled image set.
+- Keyboard play (arrow keys plus space/x) and on-demand hints that reveal one cell.
 - Share sets: send a whole book as a link or a file and play it page by page.
 - Hand-solve feedback: show the deduction behind a hint ("this row's 5 must cover these cells").
 
@@ -67,7 +76,10 @@ Saved mosaics keep their old behaviour: new settings get legacy defaults when a 
 - Difficulty grading for nonograms from the line-solver trace (number of passes and the deepest deduction), shown as stars and used to sort books.
 - Fewer hint cells: let the line solver use short contradiction checks (try a cell, see if a line breaks) before giving a hint away, and offer that as a harder difficulty.
 - Colour by code: perceptual palette merging, so two near-identical greens become one code.
-- Whodunit: more room kinds, user-drawn or photo objects, weapons and motives as a second layer, larger flats with two clues per person, and a printable "case file" layout.
+- Automatic threshold for the black-and-white modes, picked so the subject stays recognisable (mid-tone photos often lose their features at the default).
+- Colour-blind-safe palettes, or a pattern per colour, for colour nonograms and colour by code.
+- Presets: *For kids* (small, few colours, easy) and *Challenge* (large, hard), set in one click.
+- Whodunit: themes (office, school, holiday home), more room kinds, user-drawn or photo objects, weapons and motives as a second layer, larger flats with two clues per person, and a printable "case file" layout.
 
 **More puzzle types from a picture**
 
@@ -80,6 +92,8 @@ Saved mosaics keep their old behaviour: new settings get legacy defaults when a 
 
 - Offline support with a service worker, so the installed app opens without a network. The ML models already cache in the browser.
 - Optional cloud sync and accounts (a small Cloudflare D1/R2 backend) so a library follows you between devices.
+- Camera capture on phones (`capture` on the file input), straight into the editor.
+- A5 booklet printing: pages ordered for folding, or two puzzles per A4 sheet.
 - Print-on-demand books through a printing API, with a cover generated from the puzzles inside.
 - More languages. The catalogue is typed, so adding one is mechanical.
 - Classroom mode: a teacher makes a set, and students solve it in the browser with their progress reported back.
