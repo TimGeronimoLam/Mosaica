@@ -1274,6 +1274,145 @@ input[type='range']:focus-visible::-moz-range-thumb {
   gap: 10px;
 }
 
+/* Whodunit furniture: the chosen things as a strip that opens into the whole collection. */
+.item-picker > summary {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.item-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.item-picker > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.item-picker-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.item-picker-chosen svg {
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.item-picker-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.item-picker-open .hint {
+  margin: 0;
+  font-weight: 400;
+}
+
+.item-picker-open svg {
+  transition: transform 0.15s;
+}
+
+.item-picker[open] .item-picker-open svg {
+  transform: rotate(180deg);
+}
+
+.item-picker > .hint {
+  margin-top: 10px;
+}
+
+.item-picker-full {
+  color: var(--accent-hover);
+}
+
+.item-picker-full:empty {
+  display: none;
+}
+
+.item-group {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.item-group > legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.item-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+}
+
+.item-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 64px;
+  padding: 6px 4px 5px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.item-tile svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+.item-tile:hover {
+  border-color: var(--line-strong);
+}
+
+.item-tile.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.item-tile[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.item-tile[aria-disabled='true']:not(.is-on) {
+  opacity: 0.45;
+}
+
+.item-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .person-row {
   display: flex;
   align-items: center;

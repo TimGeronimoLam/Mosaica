@@ -67,7 +67,7 @@ Saved mosaics keep their old behaviour: new settings get legacy defaults when a 
 - Difficulty grading for nonograms from the line-solver trace (number of passes and the deepest deduction), shown as stars and used to sort books.
 - Fewer hint cells: let the line solver use short contradiction checks (try a cell, see if a line breaks) before giving a hint away, and offer that as a harder difficulty.
 - Colour by code: perceptual palette merging, so two near-identical greens become one code.
-- Whodunit: more room kinds and objects, weapons and motives as a second layer, larger flats with two clues per person, and a printable "case file" layout.
+- Whodunit: more room kinds, user-drawn or photo objects, weapons and motives as a second layer, larger flats with two clues per person, and a printable "case file" layout.
 
 **More puzzle types from a picture**
 

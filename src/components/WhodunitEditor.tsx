@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { MosaicRecord, WhodunitDifficulty, WhodunitPerson } from '../types';
+import type { MosaicRecord, WhodunitDifficulty, WhodunitObjectKind, WhodunitPerson } from '../types';
 import { useHistory } from '../hooks';
 import type { History } from '../lib/history';
 import { duplicateMosaic, getMosaic, newId, putMosaic } from '../lib/db';
@@ -7,11 +7,14 @@ import { loadImageElement } from '../lib/image';
 import { defaultSettings, editorPath } from '../lib/modes';
 import { WHODUNIT_MAX, WHODUNIT_MIN, generateWhodunit, personLabels, whodunitGrid, withPeople } from '../lib/modes/whodunit';
 import { randomSeed } from '../lib/rng';
+import { DEFAULT_ITEMS, ORIGINAL_ITEMS } from '../lib/modes/whodunitItems';
+import { WhodunitItemPicker } from './WhodunitItemPicker';
 import { renderThumbnail } from '../lib/thumbnail';
 import { href, navigate } from '../router';
 import { shareLink, shareUrl } from '../lib/share';
 import { IconChevronDown, IconCopy, IconGrip, IconEye, IconInfo, IconMinus, IconMore, IconPlay, IconPlus, IconPrinter, IconRedo, IconSave, IconShare, IconShuffle, IconSliders, IconUndo, IconUpload, IconX, ModeChip } from './Icons';
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
+import { whodunitRules } from './svg/Whodunit';
 import { Menu, MenuItem, Segmented, Slider } from './ui';
 import { moveItem, useSortable } from './Sortable';
 import { tr, useT } from '../i18n';
@@ -21,6 +24,8 @@ interface Doc {
   size: number;
   difficulty: WhodunitDifficulty;
   seed: number;
+  /** What the flat is furnished with. */
+  items: WhodunitObjectKind[];
   people: WhodunitPerson[];
 }
 
@@ -35,7 +40,7 @@ const PORTRAIT_PX = 240;
 const SHEET_ASPECT = 0.77;
 
 function newDoc(): Doc {
-  return { size: 6, difficulty: 'normal', seed: randomSeed(), people: withPeople(WHODUNIT_MAX) };
+  return { size: 6, difficulty: 'normal', seed: randomSeed(), items: [...DEFAULT_ITEMS], people: withPeople(WHODUNIT_MAX) };
 }
 
 /** A square portrait from the middle of a photo (a little above the middle of tall ones, where faces are). */
@@ -112,6 +117,7 @@ export function WhodunitEditor({ id }: { id: string | null }) {
           size: rec.puzzle.width,
           difficulty: rec.settings.whodunitDifficulty ?? 'normal',
           seed: rec.settings.seed,
+          items: rec.settings.whodunitItems ?? [...ORIGINAL_ITEMS],
           people: withPeople(WHODUNIT_MAX, rec.puzzle.people),
         };
         const carried = handoff.get(id);
@@ -140,8 +146,11 @@ export function WhodunitEditor({ id }: { id: string | null }) {
     };
   }, [id]);
 
-  // The case depends only on its size, difficulty and seed; names and photos are laid over it.
-  const dealt = useMemo(() => generateWhodunit({ size: doc.size, difficulty: doc.difficulty, seed: doc.seed }), [doc.size, doc.difficulty, doc.seed]);
+  // The case depends only on its size, difficulty, furniture and seed; names and photos are laid over it.
+  const dealt = useMemo(
+    () => generateWhodunit({ size: doc.size, difficulty: doc.difficulty, seed: doc.seed, items: doc.items }),
+    [doc.size, doc.difficulty, doc.seed, doc.items],
+  );
   const puzzle = useMemo(() => ({ ...dealt, people: withPeople(doc.size, doc.people) }), [dealt, doc.size, doc.people]);
   const labels = personLabels(puzzle.people);
 
@@ -206,7 +215,7 @@ export function WhodunitEditor({ id }: { id: string | null }) {
         mode: 'whodunit',
         createdAt,
         updatedAt: now,
-        settings: { ...defaultSettings('whodunit', doc.seed), whodunitSize: doc.size, whodunitDifficulty: doc.difficulty },
+        settings: { ...defaultSettings('whodunit', doc.seed), whodunitSize: doc.size, whodunitDifficulty: doc.difficulty, whodunitItems: doc.items },
         // A whodunit has no single source picture; the floor plan stands in for it.
         source: await (await fetch(thumbnail)).blob(),
         sourceWidth: grid.width,
@@ -462,6 +471,13 @@ export function WhodunitEditor({ id }: { id: string | null }) {
         </section>
 
         <section className="panel">
+          <h2 className="panel-title">
+            <span className="step">3</span> {w.stepItems}
+          </h2>
+          <WhodunitItemPicker items={doc.items} onChange={(items) => setDoc((prev) => ({ ...prev, items }))} />
+        </section>
+
+        <section className="panel">
           <h2 className="panel-title">{w.stepOther}</h2>
           <a className="btn small" href={href('/new')}>
             {w.otherTypes}
@@ -523,7 +539,7 @@ export function WhodunitEditor({ id }: { id: string | null }) {
             {e_.howToPlay}
             <IconChevronDown size={16} className="rules-chevron" />
           </summary>
-          <p>{t.modes.whodunit.rules}</p>
+          <p>{whodunitRules(puzzle, t)}</p>
         </details>
         <div className={`preview view-${view}`} ref={setPreviewEl}>
           <div className="preview-inner" style={{ width: sheetWidth }}>

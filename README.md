@@ -14,7 +14,7 @@ Turn any image into a picture puzzle. Mosaica runs entirely in the browser: drop
 | **Logipix** | Join each pair of equal numbers with a path of exactly that many cells; shade the paths. Black & white or colour. A logic solver checks that every route and every pairing follows from the numbers, and splits paths until it does. |
 | **Labymage** | A maze whose only route from entrance to exit visits every cell of the picture, so shading the route draws it. The maze is a spanning tree, so the route is unique. |
 | **Connect the dots** | Numbered dots along the outline, with a circled start and a star at the end of each section. |
-| **Whodunit** | A logic mystery on a floor plan: one person per row and column, statements about rooms and objects, and one person alone with the victim. Every case is checked against all possible floor plans so that exactly one fits. Add the people's photos as portraits. |
+| **Whodunit** | A logic mystery on a floor plan: one person per row and column, statements about rooms and objects, and one person alone with the victim. Every case is checked against all possible floor plans so that exactly one fits. Add the people's photos as portraits, and furnish the flat with 3 to 10 things from a collection of 35 (sofa, piano, fridge, bathtub, bicycle and more). |
 
 ### One answer, every time
 
