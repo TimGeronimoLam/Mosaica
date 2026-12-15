@@ -371,10 +371,10 @@ export function WhodunitEditor({ id }: { id: string | null }) {
             <IconSave size={17} />
             <span>{e_.save}</span>
           </button>
+          <button className="btn icon-only" onClick={() => void play()} aria-label={t.play.play} title={t.play.play}>
+            <IconPlay size={18} />
+          </button>
           <Menu label={e_.moreActions} triggerClassName="btn icon-only" trigger={<IconMore size={18} />}>
-            <MenuItem icon={<IconPlay size={16} />} onSelect={() => void play()}>
-              {t.play.play}
-            </MenuItem>
             <MenuItem icon={<IconShare size={16} />} onSelect={() => void share()}>
               {t.play.share}
             </MenuItem>
