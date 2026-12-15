@@ -129,29 +129,47 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
   // Mosaics deleted since the last save drop out of the book without counting as a change.
   const dirty = !saved || snapshot(saved.opts, saved.ids.filter((mid) => byId.has(mid))) !== snapshot(opts, chosenIds);
 
-  const save = useCallback(async () => {
-    if (loading || saving || (id && !book)) return;
-    setSaving(true);
-    try {
-      const now = Date.now();
-      const rec: BookRecord = { ...opts, id: book?.id ?? newId(), mosaicIds: chosenIds, createdAt: book?.createdAt ?? now, updatedAt: now };
-      await putBook(rec);
-      setBook(rec);
-      setSaved({ opts, ids: chosenIds, at: now });
-      setError(null);
-      if (!id) navigate(`/book/${rec.id}`, { force: true });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setSaving(false);
-    }
-  }, [loading, saving, opts, book, chosenIds, id]);
-
   const deleted = useRef(false);
+  // The save being written, so a second one waits for it instead of being dropped.
+  const inFlight = useRef<Promise<void> | null>(null);
+
+  const write = useCallback(async () => {
+    const now = Date.now();
+    const rec: BookRecord = { ...opts, id: book?.id ?? newId(), mosaicIds: chosenIds, createdAt: book?.createdAt ?? now, updatedAt: now };
+    await putBook(rec);
+    setBook(rec);
+    setSaved({ opts, ids: chosenIds, at: now });
+    setError(null);
+    if (!id) navigate(`/book/${rec.id}`, { force: true });
+  }, [opts, book, chosenIds, id]);
+
+  const save = useCallback(async () => {
+    if (loading || inFlight.current || deleted.current || (id && !book)) return;
+    setSaving(true);
+    const run = write()
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => {
+        inFlight.current = null;
+        setSaving(false);
+      });
+    inFlight.current = run;
+    await run;
+  }, [loading, id, book, write]);
+
+  const autosave = useRef(0);
   const remove = async () => {
     if (!book || !window.confirm(b.confirmDelete(book.title || b.defaultTitle))) return;
-    await deleteBook(book.id);
+    // No save may land after the delete and bring the book back.
     deleted.current = true;
+    window.clearTimeout(autosave.current);
+    await inFlight.current;
+    try {
+      await deleteBook(book.id);
+    } catch (e) {
+      deleted.current = false;
+      setError(e instanceof Error ? e.message : String(e));
+      return;
+    }
     navigate('/', { force: true });
   };
 
@@ -169,16 +187,23 @@ export function BookView({ id, query }: { id: string | null; query: URLSearchPar
   // A saved book keeps itself up to date; only a new one waits for "Save book".
   useEffect(() => {
     if (!book || !dirty || saving) return;
-    const timer = window.setTimeout(() => void save(), 600);
-    return () => window.clearTimeout(timer);
+    autosave.current = window.setTimeout(() => void save(), 600);
+    return () => window.clearTimeout(autosave.current);
   }, [book, dirty, saving, save]);
 
   // Leaving a saved book within the autosave delay saves at once; closing the tab asks.
   const flush = useRef<(() => Promise<void>) | null>(null);
-  flush.current = book && dirty && !deleted.current ? save : null;
+  // The latest changes are written even when a save is still running: they wait for it.
+  flush.current = id && book && dirty ? write : null;
   useEffect(
     () => () => {
-      void flush.current?.();
+      const run = flush.current;
+      if (!run) return;
+      void (inFlight.current ?? Promise.resolve())
+        .then(() => (deleted.current ? undefined : run()))
+        .catch(() => {
+          /* The page is gone; nothing to show the error on. */
+        });
     },
     [],
   );

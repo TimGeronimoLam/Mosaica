@@ -6,7 +6,8 @@ import { useT } from '../../i18n';
 import { IconCheck, IconPencil, IconX } from '../Icons';
 import { BOARD, BX, BY, Token, W, WhodunitSvg, clueText, whodunitBoardHeight, whodunitRules } from '../svg/Whodunit';
 import { PlayFrame, ToolButton, formatTime, type Loaded } from './Frame';
-import { fingerprint, usePlaySession } from './session';
+import { usePlaySession } from './session';
+import { progressFingerprint } from '../../lib/progress';
 import { useBoardGestures } from './gestures';
 import { SheetBoard, unitsAt, useSheetScale } from './Sheet';
 
@@ -24,8 +25,7 @@ export function WhodunitGame({ data, puzzle: p }: { data: Loaded; puzzle: Whodun
   const nameOf = (i: number) => p.people[i].name.trim() || labels[i];
   const solvedOf = useCallback((s: WhodunitState) => whodunitSolved(p, s), [p]);
   const session = usePlaySession<WhodunitState>({
-    // Photos stay out of the fingerprint: they are big, and a new photo does not change the case.
-    storageKey: `mosaica.play.${data.id ?? 'link'}.${fingerprint({ ...p, people: p.people.map((x) => x.name) })}`,
+    storageKey: `mosaica.play.${data.id ?? 'link'}.${progressFingerprint(p)}`,
     fresh: () => freshWhodunit(p),
     valid: validWhodunitState(p),
     isSolved: solvedOf,

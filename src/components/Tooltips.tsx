@@ -22,12 +22,22 @@ function tipTarget(node: EventTarget | null): HTMLElement | null {
   return el && el.dataset.tip ? el : null;
 }
 
+// The tipped elements inside the last element the pointer was over, so moving across a big board
+// doesn't search its whole subtree on every move.
+let lastHost: Element | null = null;
+let hostTips: HTMLElement[] = [];
+
 function tipAt(e: PointerEvent): HTMLElement | null {
   const direct = tipTarget(e.target);
   if (direct) return direct;
   const host = e.target as Element | null;
   if (!host?.querySelectorAll) return null;
-  for (const el of host.querySelectorAll<HTMLElement>('[data-tip]:disabled')) {
+  if (host !== lastHost) {
+    lastHost = host;
+    hostTips = Array.from(host.querySelectorAll<HTMLElement>('button[data-tip], input[data-tip], select[data-tip]'));
+  }
+  for (const el of hostTips) {
+    if (!el.matches(':disabled')) continue;
     const r = el.getBoundingClientRect();
     if (e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom) return el;
   }
@@ -46,6 +56,7 @@ export function Tooltips() {
     // A pressed element stays quiet until the pointer leaves it, so tips don't pop up mid-drag or after a click.
     let quiet: HTMLElement | null = null;
     let swallowClick = false;
+    let pressAt: [number, number] | null = null;
 
     const show = (el: HTMLElement) => {
       window.clearTimeout(timer);
@@ -73,7 +84,14 @@ export function Tooltips() {
     // they are found by position.
     let candidate: HTMLElement | null = null;
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
+      if (e.pointerType !== 'mouse') {
+        // A finger that moves is dragging or scrolling, not asking what something is.
+        if (pressAt && Math.hypot(e.clientX - pressAt[0], e.clientY - pressAt[1]) > 8) {
+          pressAt = null;
+          if (!shown) window.clearTimeout(timer);
+        }
+        return;
+      }
       const el = tipAt(e);
       if (el === candidate) return;
       candidate = el;
@@ -95,6 +113,7 @@ export function Tooltips() {
       hide();
       quiet = el;
       if (e.pointerType === 'mouse' || !el) return;
+      pressAt = [e.clientX, e.clientY];
       // A long press shows the tip instead of acting; the click that follows is swallowed.
       timer = window.setTimeout(() => {
         show(el);
@@ -104,6 +123,7 @@ export function Tooltips() {
     };
     const onUp = (e: PointerEvent) => {
       if (e.pointerType === 'mouse') return;
+      pressAt = null;
       window.clearTimeout(timer);
       if (shown) window.setTimeout(hide, 1500);
     };
@@ -131,8 +151,9 @@ export function Tooltips() {
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('pointerup', onUp, true);
     document.addEventListener('pointercancel', onUp, true);
-    document.addEventListener('click', onClick, true);
-    document.addEventListener('contextmenu', onClick, true);
+    // On window, so it runs before the router's link check on document and a swallowed click navigates nowhere.
+    window.addEventListener('click', onClick, true);
+    window.addEventListener('contextmenu', onClick, true);
     document.addEventListener('focusin', onFocus);
     document.addEventListener('focusout', onBlur);
     document.addEventListener('keydown', onKey);
@@ -146,8 +167,8 @@ export function Tooltips() {
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('pointerup', onUp, true);
       document.removeEventListener('pointercancel', onUp, true);
-      document.removeEventListener('click', onClick, true);
-      document.removeEventListener('contextmenu', onClick, true);
+      window.removeEventListener('click', onClick, true);
+      window.removeEventListener('contextmenu', onClick, true);
       document.removeEventListener('focusin', onFocus);
       document.removeEventListener('focusout', onBlur);
       document.removeEventListener('keydown', onKey);
@@ -172,6 +193,9 @@ export function Tooltips() {
     const below = r.top - b.height - gap < margin;
     const x = Math.min(window.innerWidth - b.width - margin, Math.max(margin, r.left + r.width / 2 - b.width / 2));
     const y = below ? r.bottom + gap : r.top - b.height - gap;
+    // Put it back by hand too: when the place comes out the same as last time, React sees no change to write.
+    bubble.current.style.left = `${x}px`;
+    bubble.current.style.top = `${y}px`;
     setPos({ x, y, below });
   }, [tip]);
 

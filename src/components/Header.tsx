@@ -22,10 +22,10 @@ export function Header() {
       aria-current={active ? 'page' : undefined}
       data-tip={iconsOnly ? label : undefined}
       onClick={(e) => {
-        // Following the link to the page already open does nothing; ask that page to start over instead.
+        // Following the link to the page already open does nothing. The new-mosaic page starts over instead.
         if (window.location.hash === href(path)) {
           e.preventDefault();
-          if (confirmLeave()) window.dispatchEvent(new Event(RESTART_EVENT));
+          if (path === '/new' && confirmLeave()) window.dispatchEvent(new Event(RESTART_EVENT));
         }
       }}
     >
