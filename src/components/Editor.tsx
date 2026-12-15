@@ -49,7 +49,7 @@ import { DEFAULT_PIXEL_TOOLS, PixelStage, PixelToolbar, type PixelTools } from '
 import { PuzzleSvg, puzzleSummary } from './PuzzleSvg';
 import { shareLink, shareUrl } from '../lib/share';
 import { analyzeNonogram, type NonogramAnalysis } from '../lib/modes/nonogramSolver';
-import { Menu, MenuItem, More, Segmented, Slider, Toggle } from './ui';
+import { Menu, MenuItem, More, Segmented, Slider, Toggle, useMedia } from './ui';
 import { tr, useT, type Messages } from '../i18n';
 
 interface Source {
@@ -135,16 +135,7 @@ function useContentSize() {
   return [setEl, size, el] as const;
 }
 
-function useNarrow() {
-  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 719px)').matches);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 719px)');
-    const on = () => setNarrow(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return narrow;
-}
+const useNarrow = () => useMedia('(max-width: 719px)');
 
 export function Editor({ id }: { id: string | null }) {
   const t = useT();

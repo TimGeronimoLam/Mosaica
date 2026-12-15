@@ -200,10 +200,6 @@ p {
   color: var(--accent);
 }
 
-.nav-short {
-  display: none;
-}
-
 .header .nav {
   margin-left: auto;
 }
@@ -3511,16 +3507,12 @@ input[type='range']:focus-visible::-moz-range-thumb {
     display: block;
   }
 
-  /* The nav takes the room between the logo and the language button, its links spread evenly. */
-  .header .nav {
-    flex: 1;
-    max-width: 340px;
-  }
-
+  /* Icon tabs of one size, each a comfortable tap target. */
   .nav-link {
-    flex: 1;
+    width: 54px;
+    min-height: 38px;
+    padding: 0;
     justify-content: center;
-    min-height: 36px;
   }
 
   /* Keep the full label for screen readers; show the short one. */
@@ -3533,8 +3525,9 @@ input[type='range']:focus-visible::-moz-range-thumb {
     white-space: nowrap;
   }
 
-  .nav-short {
-    display: inline;
+  .nav-link svg {
+    width: 20px;
+    height: 20px;
   }
 
   .page {
@@ -3704,10 +3697,6 @@ input[type='range']:focus-visible::-moz-range-thumb {
 }
 
 @media (max-width: 360px) {
-  .nav-link svg {
-    display: none;
-  }
-
   .editor-actions .btn:not(.icon-only):not(.save-btn) svg {
     display: none;
   }

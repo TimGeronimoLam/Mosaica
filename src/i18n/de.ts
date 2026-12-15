@@ -22,11 +22,8 @@ export const de: Messages = {
     home: 'Mosaica-Startseite',
     main: 'Hauptmenü',
     mosaics: 'Meine Mosaike',
-    mosaicsShort: 'Mosaike',
     newMosaic: 'Neues Mosaik',
-    newShort: 'Neu',
     book: 'Buch drucken',
-    bookShort: 'Buch',
   },
 
   modes: {

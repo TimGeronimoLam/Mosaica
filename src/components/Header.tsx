@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { confirmLeave, href, RESTART_EVENT, useRoute } from '../router';
 import { LANGS, useI18n } from '../i18n';
+import { useMedia } from './ui';
 import { IconBook, IconMosaics, IconPlus } from './Icons';
 import { Logo } from './Logo';
 
@@ -12,11 +13,14 @@ export function Header() {
   const first = route.segments[0] ?? '';
   const current = LANGS.find((l) => l.value === lang) ?? LANGS[0];
   const next = LANGS[(LANGS.indexOf(current) + 1) % LANGS.length];
-  const link = (path: string, icon: ReactNode, full: string, short: string, active: boolean) => (
+  // Phones show only the icons; the name stays for screen readers and comes up as a tooltip.
+  const iconsOnly = useMedia('(max-width: 640px)');
+  const link = (path: string, icon: ReactNode, label: string, active: boolean) => (
     <a
       className={active ? 'nav-link active' : 'nav-link'}
       href={href(path)}
       aria-current={active ? 'page' : undefined}
+      data-tip={iconsOnly ? label : undefined}
       onClick={(e) => {
         // Following the link to the page already open does nothing; ask that page to start over instead.
         if (window.location.hash === href(path)) {
@@ -26,10 +30,7 @@ export function Header() {
       }}
     >
       {icon}
-      <span className="nav-full">{full}</span>
-      <span className="nav-short" aria-hidden="true">
-        {short}
-      </span>
+      <span className="nav-full">{label}</span>
     </a>
   );
   return (
@@ -39,9 +40,9 @@ export function Header() {
         <span className="brand-name">Mosaica</span>
       </a>
       <nav className="nav" aria-label={t.header.main}>
-        {link('/', <IconMosaics size={16} />, t.header.mosaics, t.header.mosaicsShort, first === '')}
-        {link('/new', <IconPlus size={16} />, t.header.newMosaic, t.header.newShort, first === 'new' || first === 'edit')}
-        {link('/book', <IconBook size={16} />, t.header.book, t.header.bookShort, first === 'book')}
+        {link('/', <IconMosaics size={16} />, t.header.mosaics, first === '')}
+        {link('/new', <IconPlus size={16} />, t.header.newMosaic, first === 'new' || first === 'edit')}
+        {link('/book', <IconBook size={16} />, t.header.book, first === 'book')}
       </nav>
       <div className="lang-switch" role="group" aria-label={t.language}>
         {LANGS.map((l) => (

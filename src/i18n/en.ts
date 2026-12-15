@@ -27,11 +27,8 @@ export const en = {
     home: 'Mosaica home',
     main: 'Main',
     mosaics: 'My mosaics',
-    mosaicsShort: 'Mosaics',
     newMosaic: 'New mosaic',
-    newShort: 'New',
     book: 'Print a book',
-    bookShort: 'Book',
   },
 
   modes: {
